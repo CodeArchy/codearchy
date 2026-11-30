@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - **Map and Navigator:** a folder holding a single code file is folded into its parent. If that file's name matched a file already there, you saw two identical names (`__init__.py` twice in a Python package with an `i18n/__init__.py`). The folded one now shows its folder, `i18n/__init__.py`. Names that don't clash stay as they were.
+- **Authorship:** a commit from Aider whose co-author line names a Gemini model (`aider (vertex_ai/gemini-2.5-pro) <aider@aider.chat>`) was credited to Gemini. It's now credited to Aider: a tool's own email domain counts before a name match. Thanks to @abhicodes-007 (#95).
 
 ## [CLI 0.1.3] - 2026-11-27
 
