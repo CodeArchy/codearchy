@@ -97,6 +97,25 @@ describe('Hierarchy', () => {
         assert.deepStrictEqual(children(h, 'sys:root'), ['dir:src']);
     });
 
+    test('a folded file keeps its folder in its name only when the name clashes', () => {
+        const h = buildHierarchy(
+            graph(['app/__init__.py', 'app/main.py', 'app/i18n/__init__.py', 'app/core/deep/util.py', 'app/x/a.py', 'app/x/b.py']),
+            { systemName: 's' }
+        );
+        assertEulerInvariants(h);
+        const name = (key: string) => h.nodes.find((n) => n.key === key)!.name;
+        assert.strictEqual(name('mod:app/__init__.py'), '__init__.py');
+        assert.strictEqual(name('mod:app/i18n/__init__.py'), 'i18n/__init__.py');
+        assert.strictEqual(name('mod:app/core/deep/util.py'), 'util.py', 'no clash: the bare name stays');
+        assert.ok(children(h, 'dir:app').includes('mod:app/i18n/__init__.py'), 'still folded into app');
+    });
+
+    test('a folded file from a compressed chain shows the whole chain when its name clashes', () => {
+        const h = buildHierarchy(graph(['pkg/index.ts', 'pkg/other.ts', 'pkg/a/b/index.ts']), { systemName: 's' });
+        assertEulerInvariants(h);
+        assert.strictEqual(h.nodes.find((n) => n.key === 'mod:pkg/a/b/index.ts')!.name, 'a/b/index.ts');
+    });
+
     test('many packages are grouped by their parent folder', () => {
         const files = ['packages/a/x.ts', 'packages/b/x.ts', 'packages/c/x.ts', 'examples/d/x.ts', 'examples/e/x.ts', 'solo/f/x.ts'];
         const markers = ['packages/a', 'packages/b', 'packages/c', 'examples/d', 'examples/e', 'solo/f'].map((d) => `${d}/package.json`);
