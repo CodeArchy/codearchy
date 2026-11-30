@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **In the web app** (app.codearchy.com), every codebase you open now keeps its index. Before, after about five codebases, new ones were indexed in memory only and lost on reload. The browser engine also gains what the app's new Settings use: a list of the stored indexes with their sizes, an optional limit that removes the least recently opened ones (off unless you turn it on), and an export folder on your device (Chromium). A browser with no index for a codebase loads the copy from that folder, so another browser carries on without indexing again. VS Code isn't affected: its index lives on disk.
 
+### Fixed
+
+- **Map and Navigator:** a folder holding a single code file is folded into its parent. If that file's name matched a file already there, you saw two identical names (`__init__.py` twice in a Python package with an `i18n/__init__.py`). The folded one now shows its folder, `i18n/__init__.py`. Names that don't clash stay as they were.
+
 ## [CLI 0.1.3] - 2026-11-27
 
 A release of the CLI (`npx codearchy`) only: the VS Code extension stays at 2.1.3.

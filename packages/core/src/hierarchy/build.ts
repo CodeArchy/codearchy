@@ -53,6 +53,8 @@ interface Draft {
     symbol?: SymbolInfo;
     /** Module files in the subtree (memoised). */
     files?: string[];
+    /** For a file folded up out of a tiny folder: that folder, relative to where the file now sits. */
+    foldedFrom?: string;
 }
 
 export function buildHierarchy(graph: ArchitectureGraph, options: HierarchyOptions): Hierarchy {
@@ -111,13 +113,18 @@ export function buildHierarchy(graph: ArchitectureGraph, options: HierarchyOptio
                 const key = `dir:${path}`;
                 const children = walk(d, path);
                 if (countFiles(children) < 2) {
-                    items.push(...children); // fold tiny folders into their parent
+                    // Fold tiny folders into their parent, remembering where the file came from.
+                    items.push(...children.map((c) => (c.kind === 'module' ? { ...c, foldedFrom: c.foldedFrom ? `${label}/${c.foldedFrom}` : label } : c)));
                 } else {
                     items.push({ key, kind: 'component', name: label, path, children: shape(children, key) });
                 }
             }
             for (const f of [...dir.files].sort((a, b) => byName(basename(a.id), basename(b.id)))) items.push(moduleDraft(f));
-            return items;
+            // A folded file whose name clashes with a sibling's (app/__init__.py next to the
+            // folded app/i18n/__init__.py) shows the folder it came from: i18n/__init__.py.
+            const counts = new Map<string, number>();
+            for (const i of items) counts.set(i.name, (counts.get(i.name) ?? 0) + 1);
+            return items.map((i) => (i.foldedFrom && counts.get(i.name)! > 1 ? { ...i, name: `${i.foldedFrom}/${i.name}` } : i));
         };
         return shape(walk(tree, base), parentKey);
     };
