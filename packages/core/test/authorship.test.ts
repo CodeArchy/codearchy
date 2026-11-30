@@ -25,6 +25,11 @@ describe('classifyCommit', () => {
         assert.strictEqual(commit('feat: authorship\n\n| Tool markers | "🤖 Generated with [Claude Code]", Aider\'s `aider:` prefix |'), undefined);
     });
 
+    test('vendor domains beat a model name in a co-author trailer', () => {
+        assert.strictEqual(commit('feat\n\nCo-authored-by: aider (vertex_ai/gemini-2.5-pro) <aider@aider.chat>'), 'aider');
+        assert.strictEqual(commit('feat\n\nCo-authored-by: Gemini <gemini-code-assist@users.noreply.github.com>'), 'gemini-cli');
+    });
+
     test('coding-agent bot authors and tool markers in the message', () => {
         assert.strictEqual(commit('Implement search', 'copilot-swe-agent[bot]', '198982749+Copilot@users.noreply.github.com'), 'copilot');
         assert.strictEqual(commit('Fix bug', 'google-labs-jules[bot]', 'x+google-labs-jules[bot]@users.noreply.github.com'), 'jules');

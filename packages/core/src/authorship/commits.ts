@@ -85,10 +85,16 @@ function hasWord(name: string, word: string): boolean {
 
 function agentOf(p: { name: string; email: string }): Agent | undefined {
     const domain = p.email.slice(p.email.lastIndexOf('@') + 1);
+    // A vendor domain is stronger evidence than a tool name: Aider writes model
+    // names into its co-author line, and Gemini models appear in many tools.
     for (const a of AGENTS) {
         const byDomain = !!a.domains?.some((d) => domain === d || domain.endsWith(`.${d}`));
+        if (!byDomain) continue;
         const byName = a.names.some((n) => hasWord(p.name, n) || hasWord(p.email.split('@')[0] ?? '', n));
-        if (byDomain && (byName || !a.ambiguous)) return a;
+        if (byName || !a.ambiguous) return a;
+    }
+    for (const a of AGENTS) {
+        const byName = a.names.some((n) => hasWord(p.name, n) || hasWord(p.email.split('@')[0] ?? '', n));
         if (byName && (isBot(p) || !a.ambiguous)) return a;
     }
     return undefined;
