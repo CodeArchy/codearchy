@@ -463,7 +463,8 @@ export function riskReport(risk: RiskIndex, index: HierarchyIndex, kinds: readon
 
 /** Markdown: one table per kind. Never names a person. */
 export function renderRiskReport(report: RiskReport): string {
-    const cell = (s: string) => s.replace(/\|/g, '\\|');
+    // Backslashes first, so an escaped pipe can't be undone by one already in the text; newlines would end the row.
+    const cell = (s: string) => s.replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/[\r\n]+/g, ' ');
     const out = [`# Top risks: ${report.scope.name}`, ''];
     for (const kind of RISK_KINDS) {
         const items = report.kinds[kind];

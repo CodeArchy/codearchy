@@ -1,7 +1,7 @@
 import { describe, test } from 'vitest';
 import * as assert from 'node:assert';
 import { EdgeType, NodeType, type ArchitectureGraph, type FileHistory } from '@codearchy/protocol';
-import { AuthorshipIndex, buildHierarchy, HierarchyIndex, RiskIndex, riskSettings, type AttributedCommit } from '../src/index.js';
+import { AuthorshipIndex, buildHierarchy, HierarchyIndex, renderRiskReport, RiskIndex, riskSettings, type AttributedCommit } from '../src/index.js';
 
 const DAY = 86_400_000;
 const NOW = Date.UTC(2026, 11, 1);
@@ -116,5 +116,16 @@ describe('risk lenses', () => {
         assert.strictEqual(d.hotspot.score, 0);
         assert.strictEqual(bare.hasHistory, false);
         assert.deepStrictEqual(riskSettings({ inactiveMonths: -2, weights: { churn: -1, tests: 2, owner: Number.NaN } }), { inactiveMonths: 6, weights: { churn: 0.5, tests: 2, owner: 0.5 } });
+    });
+
+    test('the Markdown report escapes table cells', () => {
+        const md = renderRiskReport({
+            scope: { key: 'sys:root', name: 'shop' },
+            settings: riskSettings(),
+            kinds: { ai: [{ key: 'mod:a|b.ts', path: 'a|b\\.ts', kind: 'ai', score: 1, reason: 'x \\| y\nz', action: 'do it' }] },
+            unavailable: { hotspot: 'no change history (git log) here' },
+        });
+        assert.match(md, /\| 1 \| `a\\\|b\\\\\.ts` \| x \\\\\\\| y z \| do it \|/);
+        assert.match(md, /## Hotspots[\s\S]*Not available: no change history/);
     });
 });
