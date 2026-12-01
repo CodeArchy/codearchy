@@ -285,16 +285,16 @@ export class RiskIndex {
             },
             {
                 id: 'untested',
-                label: 'No test reaches it',
+                label: 'No direct test',
                 value: s.untested,
                 detail: m
                     ? m.test
                         ? 'a test file itself'
                         : m.untested
-                          ? 'no test file depends on it'
+                          ? 'no test file imports it directly'
                           : 'a test file depends on it'
                     : metrics && metrics.codeModules
-                      ? `${metrics.codeModules - metrics.testedModules} of ${metrics.codeModules} code files have no test file depending on them`
+                      ? `${metrics.codeModules - metrics.testedModules} of ${metrics.codeModules} code files have no test file importing them directly`
                       : 'no code files',
             },
             {
@@ -393,11 +393,11 @@ export class RiskIndex {
         const n = (x: number) => x.toLocaleString('en');
         if (kind === 'ai') {
             const reasons = [`${n(m.unreviewed)} unreviewed AI line${m.unreviewed === 1 ? '' : 's'} of ${n(m.lines)}${m.test ? ' (a test file)' : ''}`];
-            if (m.untested) reasons.push('no test reaches it');
+            if (m.untested) reasons.push('no test imports it directly');
             if (m.churn >= 0.25) reasons.push(`${n(m.history?.lines90 ?? 0)} lines changed in 90 days`);
             if ((m.ownerless ?? 0) >= 0.5) reasons.push('no active owner');
             const action = m.untested
-                ? 'Add a test that covers it'
+                ? 'Make sure a test covers it'
                 : (m.ownerless ?? 0) >= 0.5
                   ? 'Assign an owner who reviews it'
                   : `Review its ${n(m.unreviewed)} AI-written line${m.unreviewed === 1 ? '' : 's'}`;
@@ -429,14 +429,14 @@ export class RiskIndex {
         }
         const h = m.history!;
         const reason = `changed in ${n(h.commits365)} commit${h.commits365 === 1 ? '' : 's'} in 12 months · ${n(m.lines)} lines`;
-        const action = m.untested ? 'Add tests before the next change' : m.lines >= 400 ? 'Consider splitting it into smaller files' : 'Keep an eye on it: it changes often';
+        const action = m.untested ? 'Make sure tests cover it before the next change' : m.lines >= 400 ? 'Consider splitting it into smaller files' : 'Keep an eye on it: it changes often';
         return { ...base, reason, action };
     }
 }
 
 const KIND_TITLE: Record<RiskKind, string> = { ai: 'AI risk', knowledge: 'Knowledge risk', hotspot: 'Hotspots' };
 const KIND_METHOD: Record<RiskKind, string> = {
-    ai: 'unreviewed AI-written lines, weighted up for recent churn, no test reaching the file and owners with no recent commits (test files count half)',
+    ai: 'unreviewed AI-written lines, weighted up for recent churn, no test file importing it directly and owners with no recent commits (test files count half)',
     knowledge: 'lines held by people with no recent commits, plus half the lines of one person holding most of a file',
     hotspot: 'commits in the last 12 months × lines',
 };

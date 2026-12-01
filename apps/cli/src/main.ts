@@ -46,7 +46,7 @@ Usage:
                  [--inactive-months <n>] [--json]
       Top risks, from git history and the dependency graph (nothing guessed):
         ai         unreviewed AI-written code, weighted up for recent churn, no test
-                   reaching it and owners with no recent commits
+                   file importing it directly and owners with no recent commits
         knowledge  code only one person knows, or whose authors stopped committing
         hotspot    big files that change often (commits in 12 months × lines)
       Every kind by default. Each file comes with why and one suggested action.

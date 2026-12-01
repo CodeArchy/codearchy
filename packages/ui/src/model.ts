@@ -201,7 +201,7 @@ export const LENSES: Array<{ id: LensId; label: string; description: string }> =
         id: 'ai-risk',
         label: 'AI risk',
         description:
-            'Where the unreviewed AI-written code is, weighted up where it changed recently, no test reaches it, or its owners have stopped committing (test files count half). Ranked in five steps within this view; the Inspector shows why.',
+            'Where the unreviewed AI-written code is, weighted up where it changed recently, no test imports it directly, or its owners have stopped committing (test files count half). Ranked in five steps within this view; the Inspector shows why.',
     },
     {
         id: 'knowledge-risk',

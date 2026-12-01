@@ -29,7 +29,7 @@ Every codebase has a map in someone's head. CodeArchy draws it from the code, ke
 
 - **Onboard in days, not weeks.** New engineers start with a generated tour of the system, follow any request from the route to the database, and ask questions whose answers point to the exact files and lines.
 - **See your people risk.** The Ownership lens shows who holds each part of the code today, and warns where one person holds most of it, before they go on leave.
-- **See where the risk is.** The AI risk lens finds unreviewed AI-written code, weighted up where it changes often, no test reaches it, or its owners have stopped committing. Knowledge risk shows code only one person knows, and Hotspots big code that changes often. Every score shows its evidence, and Top risks lists the riskiest files with one thing to do about each.
+- **See where the risk is.** The AI risk lens finds unreviewed AI-written code, weighted up where it changes often, no test imports it directly, or its owners have stopped committing. Knowledge risk shows code only one person knows, and Hotspots big code that changes often. Every score shows its evidence, and Top risks lists the riskiest files with one thing to do about each.
 - **Know what AI wrote.** The Authorship lens shows how much of each part AI tools wrote, from the evidence they leave in git (`Co-authored-by` trailers, coding-agent commits, tool markers). A branch report puts it in your pull request.
 - **Change things safely.** Click any part to see what it uses and what uses it. Health and Tests lenses show cycles, hubs, orphans and untested code.
 - **Keep your code private.** Everything is parsed on your machine. AI is optional, and when you use it, you decide what may leave your machine.

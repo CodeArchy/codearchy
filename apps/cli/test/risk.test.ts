@@ -39,7 +39,7 @@ describe('codearchy risk', () => {
         try {
             const { report, markdown } = await workspace.riskReport();
             expect(report.kinds.ai!.map((i) => i.path)).toEqual(['src/api.ts']);
-            expect(report.kinds.ai![0]).toMatchObject({ reason: expect.stringMatching(/^12 unreviewed AI lines of 14 · no test reaches it/), action: 'Add a test that covers it' });
+            expect(report.kinds.ai![0]).toMatchObject({ reason: expect.stringMatching(/^12 unreviewed AI lines of 14 · no test imports it directly/), action: 'Make sure a test covers it' });
             expect(report.kinds.hotspot!.map((i) => i.path)).toEqual(['src/api.ts']); // legacy.ts last changed 500 days ago
             expect(report.kinds.knowledge![0]).toMatchObject({ path: 'src/legacy.ts', reason: expect.stringMatching(/no commits in this repository for 16 months/) });
             expect(markdown).toMatch(/^# Top risks: /);

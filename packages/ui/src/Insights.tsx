@@ -351,7 +351,7 @@ function RiskRanking({ parts, selected, onSelect, onDrill }: PartChartProps) {
     };
     const detail = (p: ViewNode): string[] => {
         const r = p.risk!;
-        if (metric === 'ai') return [`${fmt(r.unreviewedAi)} of ${fmt(r.lines)} lines AI-written, not changed since`, r.untested >= 1 ? 'no test reaches it' : `${Math.round(r.untested * 100)}% of its code untested`];
+        if (metric === 'ai') return [`${fmt(r.unreviewedAi)} of ${fmt(r.lines)} lines AI-written, not changed since`, r.untested >= 1 ? 'no test imports it directly' : `${Math.round(r.untested * 100)}% of its code untested`];
         if (metric === 'knowledge') return [`bus factor ${r.busFactor}`, `${Math.round(r.inactiveShare * 100)}% of lines held by inactive people`];
         return [`${fmt(r.commits365)} file changes in 12 months`, `${fmt(r.lines)} lines`];
     };
