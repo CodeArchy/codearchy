@@ -5,8 +5,9 @@ import { CardSection } from './ai.js';
 import { Icon, type IconName } from './icons.js';
 import type { EngineClient, HostActions, SearchResult } from './client.js';
 import { lensBadge, type LensId } from './model.js';
-import { AuthorshipSection, type AuthorshipSource } from './Authorship.js';
-import { RiskSection, ScopeRisks } from './Risk.js';
+import { AiAuthorshipCard, GitStatusCard, OwnersCard, useNodeAuthorship, type AuthorshipSource } from './Authorship.js';
+import { RiskCard, ScopeRisks, TopRisksCard } from './Risk.js';
+import { InspectorCard, StatTile, useOpenCards } from './InspectorCard.js';
 
 const KIND_TITLE: Record<string, string> = { system: 'System', package: 'Package', component: 'Component', module: 'File', symbol: 'Symbol' };
 
@@ -244,6 +245,34 @@ export interface InspectorProps {
     dataVersion?: number;
     /** The part the Map shows: with nothing selected, the Inspector lists its Top risks. */
     scope?: { key: string; name: string };
+    /** Hides the side panel (the head's button). */
+    onHide?(): void;
+}
+
+/** Which card each lens is about: choosing the lens opens it. */
+const LENS_CARD: Partial<Record<LensId, string>> = {
+    health: 'health',
+    tests: 'health',
+    authorship: 'authorship',
+    ownership: 'ownership',
+    'ai-risk': 'risk',
+    'knowledge-risk': 'risk',
+    hotspots: 'risk',
+};
+
+/** "INSPECTOR", like the Navigator's head, with a button to hide the panel. */
+function InspectorHead({ onHide }: { onHide?(): void }) {
+    return (
+        <div className="ca-nav-head ca-inspector-head">
+            <span className="ca-panel-title">Inspector</span>
+            <span className="ca-toolbar-gap" />
+            {onHide ? (
+                <button type="button" className="ca-icon-button" title="Hide the side panel" aria-label="Hide the side panel" onClick={onHide}>
+                    <Icon name="panelRight" size={14} />
+                </button>
+            ) : null}
+        </div>
+    );
 }
 
 type InspectorTab = 'overview' | 'uses' | 'usedBy' | 'inside';
@@ -252,10 +281,18 @@ export function Inspector(props: InspectorProps) {
     const { details: d, explanation: x, host } = props;
     // The tab stays as you move between nodes (comparing "Used by" across files is common).
     const [tab, setTab] = useState<InspectorTab>('overview');
+    const cards = useOpenCards(['summary']);
+    const lensCard = LENS_CARD[props.lens];
+    useEffect(() => {
+        if (lensCard) cards.open(lensCard);
+    }, [lensCard]); // eslint-disable-line react-hooks/exhaustive-deps
     if (x) {
         return (
             <div className="ca-inspector">
-                <div className="ca-panel-title">Dependency</div>
+                <InspectorHead onHide={props.onHide} />
+                <div className="ca-inspector-body">
+                <div className="ca-identity">
+                <span className="ca-chip ca-identity-kind">Dependency</span>
                 <h2>
                     {props.nameOf(x.source)} → {props.nameOf(x.target)}
                 </h2>
@@ -263,6 +300,7 @@ export function Inspector(props: InspectorProps) {
                     {x.total} file-to-file dependenc{x.total === 1 ? 'y' : 'ies'}
                     {x.total > x.dependencies.length ? `, heaviest ${x.dependencies.length} shown` : ''}
                 </p>
+                </div>
                 <ul className="ca-list ca-deps">
                     {x.dependencies.map((dep) => (
                         <li key={`${dep.from}>${dep.to}`}>
@@ -287,17 +325,20 @@ export function Inspector(props: InspectorProps) {
                         </li>
                     ))}
                 </ul>
+                </div>
             </div>
         );
     }
     if (!d) {
         return (
             <div className="ca-inspector">
-                <div className="ca-panel-title">Inspector</div>
-                <p className="ca-muted">Click a node to trace what it uses and what uses it. Double-click (or +) expands it right here; click an arrow to see the imports behind it.</p>
-                {props.authorship && props.scope ? (
-                    <ScopeRisks scopeKey={props.scope.key} scopeName={props.scope.name} source={props.authorship} dataVersion={props.dataVersion ?? 0} lens={props.lens} onReveal={props.onReveal} />
-                ) : null}
+                <InspectorHead onHide={props.onHide} />
+                <div className="ca-inspector-body">
+                    <p className="ca-muted ca-inspector-hint">Click a node to trace what it uses and what uses it. Double-click (or +) expands it right here; click an arrow to see the imports behind it.</p>
+                    {props.authorship && props.scope ? (
+                        <ScopeRisks scopeKey={props.scope.key} scopeName={props.scope.name} source={props.authorship} dataVersion={props.dataVersion ?? 0} lens={props.lens} onReveal={props.onReveal} />
+                    ) : null}
+                </div>
             </div>
         );
     }
@@ -324,7 +365,10 @@ export function Inspector(props: InspectorProps) {
     );
     return (
         <div className="ca-inspector" data-key={d.key}>
-            <div className="ca-panel-title">{d.virtual ? 'Group' : KIND_TITLE[d.kind]}</div>
+            <InspectorHead onHide={props.onHide} />
+            <div className="ca-inspector-body">
+            <div className="ca-identity">
+            <span className="ca-chip ca-identity-kind">{d.virtual ? 'Group' : KIND_TITLE[d.kind]}</span>
             <h2>{d.name}</h2>
             {d.path ? <p className="ca-muted ca-path">{d.path}</p> : null}
             <p>
@@ -368,6 +412,7 @@ export function Inspector(props: InspectorProps) {
                     </button>
                 ) : null}
             </div>
+            </div>
             <div className="ca-tabs ca-inspector-tabs" role="tablist" aria-label="Details">
                 {(
                     [
@@ -387,9 +432,10 @@ export function Inspector(props: InspectorProps) {
                 {tab === 'overview' ? (
                     <>
                         {props.ai && d.kind !== 'symbol' ? <CardSection ai={props.ai} nodeKey={d.key} nameOf={props.nameOf} onReveal={props.onReveal} /> : null}
-                        <HealthAndTests details={d} lens={props.lens} host={host} />
-                        {props.authorship && d.kind !== 'symbol' ? <RiskSection nodeKey={d.key} source={props.authorship} dataVersion={props.dataVersion ?? 0} lens={props.lens} onReveal={props.onReveal} /> : null}
-                        {props.authorship && d.kind !== 'symbol' ? <AuthorshipSection nodeKey={d.key} source={props.authorship} dataVersion={props.dataVersion ?? 0} lens={props.lens} onReveal={props.onReveal} /> : null}
+                        <HealthCard details={d} lens={props.lens} host={host} isOpen={cards.isOpen} onToggle={cards.toggle} />
+                        {props.authorship && d.kind !== 'symbol' ? (
+                            <GitCards nodeKey={d.key} source={props.authorship} dataVersion={props.dataVersion ?? 0} lens={props.lens} onReveal={props.onReveal} isOpen={cards.isOpen} onToggle={cards.toggle} />
+                        ) : null}
                     </>
                 ) : tab === 'uses' ? (
                     links('Depends on', d.dependsOn)
@@ -431,43 +477,75 @@ export function Inspector(props: InspectorProps) {
                     </section>
                 )}
             </div>
+            </div>
         </div>
     );
 }
 
+/** The git cards (risk, top risks, owners, AI authorship) for one node, from one load of its authorship. */
+function GitCards(props: { nodeKey: string; source: AuthorshipSource; dataVersion: number; lens: LensId; onReveal(key: string): void; isOpen(id: string): boolean; onToggle(id: string): void }) {
+    const { status, data } = useNodeAuthorship(props.source, props.nodeKey, props.dataVersion);
+    if (!status) return null;
+    if (status.state !== 'ready') return <GitStatusCard status={status} />;
+    if (!data) return null;
+    const p = { data, lens: props.lens, isOpen: props.isOpen, onToggle: props.onToggle, onReveal: props.onReveal };
+    return (
+        <>
+            <RiskCard {...p} history={status.historyFiles !== undefined} />
+            <TopRisksCard {...p} />
+            <OwnersCard {...p} />
+            <AiAuthorshipCard {...p} />
+        </>
+    );
+}
+
 /** Lens numbers for a node: every coloured value is also stated here. */
-function HealthAndTests({ details: d, lens, host }: { details: NodeDetails; lens: LensId; host?: HostActions }) {
+function HealthCard({ details: d, lens, host, isOpen, onToggle }: { details: NodeDetails; lens: LensId; host?: HostActions; isOpen(id: string): boolean; onToggle(id: string): void }) {
     const m = d.metrics;
     const health = lensBadge(m, 'health', d.kind);
     const tests = lensBadge(m, 'tests', d.kind);
-    const files = (paths: string[] | undefined) =>
+    const files = (title: string, paths: string[] | undefined) =>
         paths && paths.length ? (
-            <ul className="ca-list">
-                {paths.map((p) => (
-                    <li key={p}>
-                        <FileLink path={p} host={host} />
-                    </li>
-                ))}
-            </ul>
+            <>
+                <h4>{title}</h4>
+                <ul className="ca-list ca-rows">
+                    {paths.map((p) => (
+                        <li key={p}>
+                            <FileLink path={p} host={host} />
+                        </li>
+                    ))}
+                </ul>
+            </>
         ) : null;
+    const tone = (level: unknown) => (level === 'critical' || level === 'serious' || level === 'warning' ? level : undefined);
+    const tested = m.codeModules ? Math.round((m.testedModules / m.codeModules) * 100) : undefined;
     return (
-        <section className={`ca-lens-section${lens !== 'dependencies' ? ' ca-lens-active' : ''}`}>
-            <h3>Health &amp; tests</h3>
-            <p className={health?.level ? `ca-status-text ca-level-${health.level}` : ''} title={health?.title}>
-                {health?.text}
-            </p>
-            {d.cycleWith?.length ? (
-                <>
-                    <p className="ca-muted">In a cycle with:</p>
-                    {files(d.cycleWith)}
-                </>
+        <InspectorCard
+            id="health"
+            title="Health & tests"
+            icon="gauge"
+            open={isOpen('health')}
+            onToggle={onToggle}
+            active={lens === 'health' || lens === 'tests'}
+            headline={[tests?.text, health?.text].filter(Boolean).join(' · ')}
+        >
+            <div className="ca-stats">
+                <StatTile label={d.kind === 'module' ? 'tests' : 'files tested'} value={d.kind === 'module' ? (m.testedModules ? 'yes' : m.testModules ? 'test file' : 'no') : tested === undefined ? '–' : `${tested}%`} />
+                <StatTile label="in cycles" value={m.cyclicModules} tone={m.cyclicModules ? 'critical' : undefined} />
+                <StatTile label="hubs" value={m.hubModules} tone={m.hubModules ? 'serious' : undefined} />
+                <StatTile label="orphans" value={m.orphanModules} tone={m.orphanModules ? 'warning' : undefined} />
+            </div>
+            {health?.level ? (
+                <p className={`ca-status-text ca-level-${tone(health.level) ?? ''}`} title={health.title}>
+                    {health.text}
+                </p>
             ) : null}
-            <p title={tests?.title}>{tests?.text ?? 'no code files'}</p>
-            {d.kind === 'module' && d.testedBy ? (d.testedBy.length ? <><p className="ca-muted">Tested by:</p>{files(d.testedBy)}</> : null) : null}
-            <p className="ca-muted">
+            {files('In a cycle with', d.cycleWith)}
+            {d.kind === 'module' ? files('Tested by', d.testedBy) : null}
+            <p className="ca-muted ca-card-foot">
                 {m.codeModules} code · {m.testModules} test files · dependencies in {m.fanIn} / out {m.fanOut}
             </p>
-        </section>
+        </InspectorCard>
     );
 }
 

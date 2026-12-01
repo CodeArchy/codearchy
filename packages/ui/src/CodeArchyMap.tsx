@@ -30,6 +30,7 @@ import { Icon } from './icons.js';
 import type { EngineClient, HostActions, SearchResult } from './client.js';
 import { LayoutEngine, type Layout } from './layout.js';
 import { MapCanvas, type FocusRequest } from './MapCanvas.js';
+import { Insights } from './Insights.js';
 import { buildMapModel, DEFAULT_EDGE_LIMIT, flowRoles, keyOfExternal, LENSES, revealPlan, RISK_LENS, visibleEdges, type LensId } from './model.js';
 import { Matrix } from './Matrix.js';
 import { ArchitectureView } from './Architecture.js';
@@ -71,10 +72,10 @@ export interface CodeArchyMapProps {
 }
 
 type Selection = { kind: 'node'; key: string } | { kind: 'edge'; source: string; target: string } | undefined;
-type Mode = 'architecture' | 'map' | 'matrix' | 'flows' | 'tours';
-const MODE_LABEL: Record<Mode, string> = { architecture: 'Architecture', map: 'Map', matrix: 'Matrix', flows: 'Flows', tours: 'Tours' };
+type Mode = 'architecture' | 'map' | 'matrix' | 'insights' | 'flows' | 'tours';
+const MODE_LABEL: Record<Mode, string> = { architecture: 'Architecture', map: 'Map', matrix: 'Matrix', insights: 'Insights', flows: 'Flows', tours: 'Tours' };
 /** Modes that aren't the node-link canvas: no lens, legend or canvas keys. */
-const PAGE_MODES = new Set<Mode>(['architecture', 'flows', 'tours']);
+const PAGE_MODES = new Set<Mode>(['architecture', 'insights', 'flows', 'tours']);
 
 export function CodeArchyMap(props: CodeArchyMapProps) {
     const { client, host } = props;
@@ -528,7 +529,7 @@ export function CodeArchyMap(props: CodeArchyMapProps) {
                 {view ? <Breadcrumb items={view.breadcrumb} onGo={drill} /> : <span />}
                 <span className="ca-toolbar-gap" />
                 <div className="ca-segmented" role="group" aria-label="View mode">
-                    {(['map', 'architecture', 'matrix', 'flows', 'tours'] as const)
+                    {(['map', 'architecture', 'matrix', 'insights', 'flows', 'tours'] as const)
                         .filter((m) => (m === 'architecture' ? !!client.architecture : m === 'flows' ? !!client.flows : m === 'tours' ? !!client.tours : true))
                         .map((m) => (
                             <button
@@ -623,6 +624,16 @@ export function CodeArchyMap(props: CodeArchyMapProps) {
                                 setMode('map');
                                 void reveal(key);
                             }}
+                        />
+                    ) : mode === 'insights' ? (
+                        <Insights
+                            view={view}
+                            source={authorshipSource}
+                            dataVersion={props.dataVersion ?? 0}
+                            unavailable={!client.authorshipStatus ? authorshipWhy : authorshipState?.state === 'unavailable' ? (authorshipState.reason ?? 'There is no git history here.') : undefined}
+                            selected={selectedKey}
+                            onSelect={(key) => setSelection({ kind: 'node', key })}
+                            onDrill={drill}
                         />
                     ) : mode === 'tours' ? (
                         <ToursList
@@ -799,6 +810,7 @@ export function CodeArchyMap(props: CodeArchyMapProps) {
                             authorship={authorshipSource}
                             dataVersion={props.dataVersion ?? 0}
                             {...(view ? { scope: { key: view.scope, name: view.breadcrumb[view.breadcrumb.length - 1]?.name ?? 'this part' } } : {})}
+                            onHide={() => setSideOpen(false)}
                         />
                     )}
                 </aside>
