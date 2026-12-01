@@ -30,19 +30,26 @@ export function createServer(workspace: Workspace, options: ServerOptions): McpS
                 "CodeArchy's architecture map of this workspace: packages, components, files and symbols, with summaries and the dependencies between them. " +
                 'Start with overview, then search and get_node; use neighbors and explain_edge to see how parts depend on each other, ' +
                 'and find_flows to see what happens when a request, command or job enters the system. ' +
+                'find_risks shows where the risk is (unreviewed AI code, code only one person knows, hotspots), from git history. ' +
                 'Node keys returned by one tool are the arguments for the others.',
         },
     );
 
     const run = async (name: string, args: Record<string, unknown>): Promise<Result> => {
         try {
-            const snap = await workspace.snapshot();
+            // Risk comes from git history, traced in the background after a build: wait for it.
+            const snap = name === 'find_risks' ? await workspace.authorshipReady() : await workspace.snapshot();
+            if (name === 'find_risks' && snap.authorshipStatus.state !== 'ready') {
+                const why = snap.authorshipStatus.state === 'computing' ? 'git history is still being read; try again in a minute' : (snap.authorshipStatus.reason ?? 'no git history here');
+                return { content: [{ type: 'text', text: JSON.stringify({ error: `Risk isn't available: ${why}` }) }], isError: true };
+            }
             const ctx: ToolContext = {
                 index: snap.index,
                 search: snap.search,
                 readFile: (p) => workspace.readFile(p),
                 cardFor: snap.cardFor,
                 flows: snap.flows,
+                ...(snap.authorship ? { risks: snap.authorship.risk } : {}),
                 linesRead: 0, // the per-call cap applies; the agent can read files itself anyway
                 touched: new Set(),
                 actions: [],
@@ -127,6 +134,20 @@ export function createServer(workspace: Workspace, options: ServerOptions): McpS
             annotations: readOnly,
         },
         (args) => run('find_flows', args),
+    );
+    server.registerTool(
+        'find_risks',
+        {
+            title: 'Where the risk is',
+            description: TOOL_SPECS.find_risks!.description,
+            inputSchema: {
+                kind: z.enum(['ai', 'knowledge', 'hotspot']).optional().describe('Which risk (default "ai")'),
+                scope: z.string().optional().describe('A node key to look inside (default: the whole system)'),
+                key: z.string().optional().describe("A node key: explain that node's risk instead of listing"),
+            },
+            annotations: readOnly,
+        },
+        (args) => run('find_risks', args),
     );
     if (allowCode) {
         server.registerTool(

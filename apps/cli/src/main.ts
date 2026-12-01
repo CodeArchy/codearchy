@@ -5,6 +5,7 @@
  *   codearchy mcp [--root <dir>] [--no-code]   serve the map to your AI agent over MCP (stdio)
  *   codearchy serve [--root <dir>] [--port <n>] [--allow-origin <url>]…
  *                                              the Companion: the native engine for the web app
+ *   codearchy risk [--root <dir>] [--kind <k>] [--json]   the riskiest files, from git history
  *
  * For `mcp`, stdout carries the protocol, so everything else goes to stderr.
  */
@@ -15,6 +16,7 @@ import { createServer } from './server.js';
 import { installHook, ledgerFile, uninstallHook, writeNotes } from './authorship.js';
 import { AGENT_IDS, FileLedgerStore, companionDataDir } from '@codearchy/platform-node';
 import type { AgentId } from '@codearchy/core';
+import { RISK_KINDS, type RiskKind } from '@codearchy/protocol';
 import { startCompanion } from './companion.js';
 import { Workspace } from './workspace.js';
 
@@ -24,7 +26,8 @@ Usage:
   codearchy mcp [--root <dir>] [--no-code]
       Serve the architecture map of <dir> (default: the current folder) to an
       AI agent over the Model Context Protocol, on stdin/stdout. Tools:
-      overview, search, get_node, neighbors, explain_edge, find_flows and read_code.
+      overview, search, get_node, neighbors, explain_edge, find_flows, find_risks
+      and read_code.
       --no-code   don't offer read_code (names, signatures, docs and structure only)
 
   codearchy serve [--root <dir>] [--port <n>] [--allow-origin <url>]... [--app <url>] [--agent-logs <list>]
@@ -38,6 +41,19 @@ Usage:
       --agent-logs <list>  read these agents' session logs on this machine to see exactly
                            which lines they wrote: claude-code, codex, aider (comma-separated).
                            Only line ranges are kept, never the conversations.
+
+  codearchy risk [--root <dir>] [--kind ai|knowledge|hotspot] [--scope <key>] [--limit <n>]
+                 [--inactive-months <n>] [--json]
+      Top risks, from git history and the dependency graph (nothing guessed):
+        ai         unreviewed AI-written code, weighted up for recent churn, no test
+                   reaching it and owners with no recent commits
+        knowledge  code only one person knows, or whose authors stopped committing
+        hotspot    big files that change often (commits in 12 months × lines)
+      Every kind by default. Each file comes with why and one suggested action.
+      People are never named. Markdown, or JSON with --json.
+      --scope <key>          look inside one part (e.g. dir:src/api)
+      --limit <n>            files per kind (default 10)
+      --inactive-months <n>  months without a commit before someone counts as inactive (default 6)
 
   codearchy authorship notes [--root <dir>] [--commit <rev>]
       Write which lines of a commit (default HEAD) AI tools wrote, from the
@@ -86,6 +102,7 @@ async function main(argv: string[]): Promise<number> {
     }
     if (command === 'serve') return serve(rest);
     if (command === 'authorship') return authorship(rest);
+    if (command === 'risk') return risk(rest);
     if (command !== 'mcp') {
         process.stderr.write(`Unknown command "${command}".\n\n${HELP}`);
         return 1;
@@ -196,6 +213,55 @@ async function serve(args: string[]): Promise<number> {
     workspace.close();
     ledgerStore.save();
     return 0;
+}
+
+async function risk(args: string[]): Promise<number> {
+    let root = process.cwd();
+    let json = false;
+    let scope: string | undefined;
+    let limit = 10;
+    let inactiveMonths: number | undefined;
+    const kinds: RiskKind[] = [];
+    for (let i = 0; i < args.length; i++) {
+        const arg = args[i]!;
+        const value = () => args[++i] ?? '';
+        if (arg === '--root') root = path.resolve(value());
+        else if (arg.startsWith('--root=')) root = path.resolve(arg.slice('--root='.length));
+        else if (arg === '--json') json = true;
+        else if (arg === '--scope') scope = value();
+        else if (arg === '--limit') limit = Number(value());
+        else if (arg === '--inactive-months') inactiveMonths = Number(value());
+        else if (arg === '--kind') {
+            const k = value();
+            if (!(RISK_KINDS as readonly string[]).includes(k)) {
+                process.stderr.write(`--kind must be one of ${RISK_KINDS.join(', ')}.\n`);
+                return 1;
+            }
+            kinds.push(k as RiskKind);
+        } else {
+            process.stderr.write(`Unknown option "${arg}".\n\n${HELP}`);
+            return 1;
+        }
+    }
+    if (!Number.isInteger(limit) || limit < 1 || limit > 200) {
+        process.stderr.write('--limit must be a whole number from 1 to 200.\n');
+        return 1;
+    }
+    if (inactiveMonths !== undefined && !(inactiveMonths > 0 && inactiveMonths <= 120)) {
+        process.stderr.write('--inactive-months must be a number of months from 1 to 120.\n');
+        return 1;
+    }
+    const workspace = new Workspace(root, { log: (m) => process.stderr.write(`[codearchy] ${m}\n`), ...(inactiveMonths ? { risk: { inactiveMonths } } : {}) });
+    try {
+        const { report, markdown } = await workspace.riskReport(kinds.length ? kinds : undefined, scope, limit);
+        process.stdout.write(json ? `${JSON.stringify(report, null, 2)}\n` : markdown);
+        return 0;
+    } catch (err) {
+        process.stderr.write(`${err instanceof Error ? err.message : String(err)}\n`);
+        return 1;
+    } finally {
+        workspace.close();
+    }
 }
 
 async function authorship(args: string[]): Promise<number> {

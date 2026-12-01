@@ -4,7 +4,7 @@
  * it returns, so one call can't flood the context.
  */
 import type { HierarchyIndex } from '@codearchy/core';
-import type { EntryPointKind, Flow, FlowSummary, HierarchyKind } from '@codearchy/protocol';
+import type { EntryPointKind, Flow, FlowSummary, HierarchyKind, NodeRisk, RiskItem, RiskKind } from '@codearchy/protocol';
 import type { ToolSpec } from '@codearchy/providers';
 import type { Card } from './card.js';
 import { signature, symbolDoc } from './docs.js';
@@ -22,6 +22,21 @@ export interface FlowSource {
     trace(id: string): Flow | undefined;
 }
 
+/** The risk lenses (core's RiskIndex, or a host's equivalent). */
+export interface RiskSource {
+    /** The riskiest files of one kind in a scope (a node key; default the whole system). */
+    find(kind: RiskKind, scope?: string, limit?: number): RiskItem[];
+    /** One node's factors and evidence. */
+    describe(key: string): NodeRisk | undefined;
+    /** Change history is known (Hotspots). */
+    readonly hasHistory: boolean;
+    /** Line ownership is known (Knowledge risk). */
+    readonly hasOwnership: boolean;
+}
+
+const RISK_KINDS: RiskKind[] = ['ai', 'knowledge', 'hotspot'];
+const RISK_LIMIT = 10;
+
 const FLOW_KINDS: EntryPointKind[] = ['http', 'ui', 'cli', 'event', 'job', 'main'];
 const FLOW_LIST_LIMIT = 20;
 const FLOW_STEP_LIMIT = 40;
@@ -38,6 +53,8 @@ export interface ToolContext {
     actions: CanvasAction[];
     /** Entrypoints and flows; without it, find_flows isn't offered. */
     flows?: FlowSource;
+    /** The risk lenses; without it (no git history), find_risks isn't offered. */
+    risks?: RiskSource;
 }
 
 export class ToolArgumentError extends Error {}
@@ -102,6 +119,19 @@ export const TOOL_SPECS: Record<string, ToolSpec> = {
             },
         },
     },
+    find_risks: {
+        name: 'find_risks',
+        description:
+            'Where the risk is, from git history and the graph (no guesses). kind "ai": unreviewed AI-written code, raised by recent churn, no test reaching it and no active owner. "knowledge": code only one person knows, or whose authors have stopped committing (bus factor). "hotspot": big files that change often. Without key: the riskiest files in scope (default the whole system), each with why and one suggested action. With key: that node\'s factors and evidence. People are never named.',
+        parameters: {
+            type: 'object',
+            properties: {
+                kind: { type: 'string', enum: RISK_KINDS, description: 'Which risk (default "ai")' },
+                scope: { type: 'string', description: 'A node key to look inside (default: the whole system)' },
+                key: { type: 'string', description: "A node key: explain that node's risk instead of listing" },
+            },
+        },
+    },
     show_in_map: {
         name: 'show_in_map',
         description: 'Offer the user a button that shows these nodes on the map ("focus" one area, or "highlight" several).',
@@ -143,6 +173,8 @@ export function toolStatus(name: string, args: Record<string, unknown>, index: H
             return `Reading ${String(args.path ?? '')}:${String(args.startLine ?? '')}–${String(args.endLine ?? '')}…`;
         case 'find_flows':
             return typeof args.id === 'string' ? `Tracing ${args.id.split('#').pop()?.replace(/^\w+:/, '') ?? 'the flow'}…` : `Looking for entrypoints${typeof args.query === 'string' && args.query.trim() ? ` matching "${args.query.trim()}"` : ''}…`;
+        case 'find_risks':
+            return typeof args.key === 'string' ? `Weighing the risk in ${nodeName(args.key)}…` : `Looking for ${args.kind === 'knowledge' ? 'knowledge risk' : args.kind === 'hotspot' ? 'hotspots' : 'AI risk'}${typeof args.scope === 'string' ? ` in ${nodeName(args.scope)}` : ''}…`;
         case 'show_in_map':
             return 'Preparing a view of the map…';
         default:
@@ -331,6 +363,8 @@ export async function runTool(name: string, args: Record<string, unknown>, ctx: 
                 ...(all.length === 0 ? { note: 'No entrypoints were found in this workspace' } : {}),
             });
         }
+        case 'find_risks':
+            return findRisks(args, ctx, node);
         case 'show_in_map': {
             const raw = args.keys;
             if (!Array.isArray(raw)) throw new ToolArgumentError('"keys" must be an array of node keys');
@@ -344,4 +378,59 @@ export async function runTool(name: string, args: Record<string, unknown>, ctx: 
         default:
             throw new ToolArgumentError(`Unknown tool "${name}"`);
     }
+}
+
+/** find_risks: a list of the riskiest files, or one node's factors. Never names a person. */
+function findRisks(args: Record<string, unknown>, ctx: ToolContext, node: (key: string) => unknown): string {
+    const risks = ctx.risks;
+    if (!risks) throw new ToolArgumentError('Risk needs git history, which is not available for this workspace');
+    const kind = (str(args, 'kind', false) ?? 'ai') as RiskKind;
+    if (!RISK_KINDS.includes(kind)) throw new ToolArgumentError(`"kind" must be one of ${RISK_KINDS.join(', ')}`);
+    const key = str(args, 'key', false);
+    const caveat =
+        kind === 'hotspot' && !risks.hasHistory
+            ? 'Change history is not known here, so there are no hotspots'
+            : kind === 'knowledge' && !risks.hasOwnership
+              ? 'Line ownership is not known here (git blame did not run)'
+              : undefined;
+    if (key) {
+        node(key);
+        const r = risks.describe(key);
+        if (!r) throw new ToolArgumentError(`No risk facts for "${key}" (symbols have none; ask about their file)`);
+        const round = (x: number | undefined) => (x === undefined ? null : Math.round(x * 100) / 100);
+        return JSON.stringify({
+            key,
+            lines: r.lines,
+            aiRisk: { unreviewedAiLines: r.ai.unreviewedLines, factors: r.ai.factors.map((f) => ({ factor: f.label, value: round(f.value), evidence: f.detail })) },
+            ...(r.knowledge
+                ? {
+                      knowledgeRisk: {
+                          busFactor: r.knowledge.busFactor,
+                          people: r.knowledge.people,
+                          inactiveShare: round(r.knowledge.inactiveShare),
+                          mainHolders: r.knowledge.owners.map((o) => ({ share: o.share, inactive: o.inactive })),
+                          note: `Inactive: no commits in this repository for ${r.settings.inactiveMonths}+ months. Names are left out.`,
+                      },
+                  }
+                : {}),
+            hotspot: { commitsLast90Days: r.hotspot.commits90, commitsLast12Months: r.hotspot.commits365, linesChangedLast90Days: r.hotspot.lines90 },
+            ...(r.top ? { riskiestInside: r.top[kind].slice(0, 5).map((i) => ({ key: i.key, path: i.path, why: i.reason, action: i.action })) } : {}),
+        });
+    }
+    const scope = str(args, 'scope', false);
+    if (scope) node(scope);
+    const items = risks.find(kind, scope, RISK_LIMIT);
+    for (const i of items) ctx.touched.add(i.key);
+    return JSON.stringify({
+        kind,
+        scope: scope ?? 'the whole system',
+        results: items.map((i, rank) => ({ rank: rank + 1, key: i.key, path: i.path, why: i.reason, action: i.action })),
+        ...(caveat ? { note: caveat } : items.length === 0 ? { note: 'Nothing to flag here' } : {}),
+        method:
+            kind === 'ai'
+                ? 'Ranked by unreviewed AI lines, weighted up for recent churn, no test reaching the file, and owners with no recent commits'
+                : kind === 'knowledge'
+                  ? 'Ranked by lines held by inactive people, plus half the lines of one person holding most of a file'
+                  : 'Ranked by commits in the last 12 months × lines',
+    });
 }

@@ -14,7 +14,7 @@
 import * as vscode from 'vscode';
 import * as fs from 'fs';
 import * as path from 'path';
-import { AiHost, type Card, type CardStore, type FlowSource, type ProviderFactory, type StoredDesign } from '@codearchy/ai';
+import { AiHost, type Card, type CardStore, type FlowSource, type ProviderFactory, type RiskSource, type StoredDesign } from '@codearchy/ai';
 import type { AiHostEvent, AiSettings } from '@codearchy/protocol';
 import { anthropic, gemini, groq, lmStudio, mistral, ollama, openai, openrouter, vscodeLm, type SecretStore, type UsageStore, type VscodeLmApi } from '@codearchy/providers';
 import type { HierarchyIndex } from '@codearchy/core';
@@ -24,6 +24,8 @@ export interface AiHostSources {
     readFile(path: string): Promise<string | undefined>;
     /** Entrypoints and flows for the current index (chat's find_flows). */
     flows?(): FlowSource | undefined;
+    /** The risk lenses, once git history is in (chat's find_risks). */
+    risks?(): RiskSource | undefined;
 }
 
 const SETTINGS_KEY = 'codearchy.ai.settings';
@@ -76,6 +78,7 @@ export function createVscodeAiHost(context: vscode.ExtensionContext, sources: Ai
         index: sources.index,
         readFile: sources.readFile,
         ...(sources.flows ? { flows: sources.flows } : {}),
+        ...(sources.risks ? { risks: sources.risks } : {}),
         providers,
         secrets,
         settings: {

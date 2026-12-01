@@ -825,3 +825,23 @@ details[open] > summary .ca-steps-chevron { transform: rotate(90deg); }
 .ca-owner-share { text-align: right; font-variant-numeric: tabular-nums; }
 .ca-owners-risk { margin: 4px 0; padding: 6px 8px; border-radius: 6px; font-size: 12px; background: color-mix(in srgb, var(--ca-warning) 18%, transparent); }
 .ca-owners-summary { font-size: 11.5px; }
+
+/* Risk lenses: the Inspector's "Why is this risky?" and Top risks. */
+.ca-risk h4 .ca-muted { font-weight: normal; }
+.ca-risk-factors { list-style: none; margin: 4px 0 6px; padding: 0; display: grid; gap: 6px; }
+.ca-risk-factors li { display: grid; grid-template-columns: minmax(0, 9em) 1fr 3.2em; align-items: center; gap: 2px 8px; font-size: 12px; }
+.ca-risk-factor { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ca-risk-value { text-align: right; font-variant-numeric: tabular-nums; }
+.ca-risk-detail { grid-column: 1 / -1; font-size: 11px; }
+.ca-risk-meter { height: 6px; border-radius: 3px; background: var(--ca-line); overflow: hidden; }
+.ca-risk-meter > span { display: block; height: 100%; border-radius: 3px; background: var(--ca-ord-4); }
+.ca-risk-meter-unknown { background: repeating-linear-gradient(90deg, var(--ca-line) 0 4px, transparent 4px 8px); }
+.ca-owners li .ca-risk-inactive { grid-column: 1 / -1; justify-self: start; color: var(--ca-fg); border-color: var(--ca-warning); background: color-mix(in srgb, var(--ca-warning) 14%, transparent); }
+.ca-risk-kinds { display: flex; flex-wrap: wrap; gap: 4px; margin: 8px 0 6px; }
+.ca-risk-kinds button { display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: 12px; padding: 2px 8px; border-radius: 12px; border: 1px solid var(--ca-line); background: transparent; color: var(--ca-fg); cursor: pointer; }
+.ca-risk-kinds button.ca-on { border-color: var(--ca-accent); background: var(--ca-soft); color: var(--ca-accent); }
+.ca-top-risk-list { padding-left: 1.4em; }
+.ca-top-risk-list li { margin-bottom: 6px; }
+.ca-top-risk-list .ca-muted { font-size: 11px; }
+.ca-risk-action { font-size: 12px; }
+.ca-risk-note { font-size: 11px; margin-top: 6px; }

@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { computeGitAuthorship, parseIncrementalBlame, readAuthorshipNotes, writeAuthorshipNote } from '../src/index.js';
+import { computeGitAuthorship, parseHistory, parseIncrementalBlame, readAuthorshipNotes, writeAuthorshipNote } from '../src/index.js';
 
 const git = (cwd: string, ...args: string[]) =>
     execFileSync('git', ['-c', 'user.name=Ada', '-c', 'user.email=ada@example.com', '-c', 'commit.gpgsign=false', ...args], { cwd, encoding: 'utf8' });
@@ -81,12 +81,53 @@ describe('computeGitAuthorship', () => {
             const by = (file: string) => Object.fromEntries((d.owners!.get(file) ?? []).map((o) => [d.people![o.person], o.lines]));
             expect(by('a.ts')).toEqual({ 'Ada Lovelace': 4, Bob: 1 });
             expect(by('b.ts')).toEqual({ 'Ada Lovelace': 1 }); // the bot's line and the uncommitted one aren't anyone's
-            // Off by default: no blame of files AI commits didn't touch.
-            const off = await computeGitAuthorship(dir, ['a.ts', 'b.ts']);
+            // Each person's latest commit anywhere (the bot isn't a person): who is still active.
+            const ada = d.people!.indexOf('Ada Lovelace');
+            const bob = d.people!.indexOf('Bob');
+            expect(d.lastCommit![ada]).toBe(Date.UTC(2026, 0, 1 + 5));
+            expect(d.lastCommit![bob]).toBe(Date.UTC(2026, 0, 1 + 3));
+            // People off: the same line counts, without names (the Knowledge risk lens shows counts only).
+            const anon = await computeGitAuthorship(dir, ['a.ts', 'b.ts']);
+            expect(anon.ok && anon.data.anonymous).toBe(true);
+            expect(anon.ok && anon.data.people).toBeUndefined();
+            expect(anon.ok && anon.data.stats.people).toBeUndefined();
+            expect(anon.ok && [...anon.data.owners!.get('a.ts')!].map((o) => o.lines).sort()).toEqual([1, 4]);
+            // Ownership off: no blame of files AI commits didn't touch.
+            const off = await computeGitAuthorship(dir, ['a.ts', 'b.ts'], { ownership: false });
             expect(off.ok && off.data.owners).toBeUndefined();
         } finally {
             fs.rmSync(dir, { recursive: true, force: true });
         }
+    });
+
+    test('history: commits and changed lines per file over 90 days and 12 months, through renames', async () => {
+        const dir = repo();
+        try {
+            const result = await computeGitAuthorship(path.join(dir, 'app'), ['src/a.ts', 'src/renamed.ts']);
+            expect(result.ok).toBe(true);
+            if (!result.ok) return;
+            const h = result.data.history!;
+            // a.ts: +2 (initial), +2, +1 → 3 commits, 5 lines.
+            expect(h.get('src/a.ts')).toMatchObject({ commits90: 3, commits365: 3, lines90: 5, lines365: 5 });
+            // renamed.ts: created as old.ts (+1), rewritten (+3 −1), then moved (no line change).
+            expect(h.get('src/renamed.ts')).toMatchObject({ commits90: 3, lines90: 5 });
+            // A year later, nothing is recent.
+            const later = await computeGitAuthorship(path.join(dir, 'app'), ['src/a.ts'], { now: Date.now() + 400 * 86_400_000 });
+            expect(later.ok && later.data.history!.size).toBe(0);
+            const none = await computeGitAuthorship(path.join(dir, 'app'), ['src/a.ts'], { history: false });
+            expect(none.ok && none.data.history).toBeUndefined();
+        } finally {
+            fs.rmSync(dir, { recursive: true, force: true });
+        }
+    });
+
+    test('parses numstat history, renames and binary files included', () => {
+        const now = Date.UTC(2026, 11, 1);
+        const t = (daysAgo: number) => `\x1e${Math.floor((now - daysAgo * 86_400_000) / 1000)}`;
+        const out = [`${t(10)}`, '\n3\t1\tsrc/a.ts', '-\t-\tlogo.png', `${t(100)}`, '\n0\t0\t', 'src/old.ts', 'src/a.ts', `${t(400)}`, '\n5\t5\tsrc/a.ts', ''].join('\0');
+        const h = parseHistory(out, (p) => (p.startsWith('src/') || p === 'logo.png' ? p : undefined), now);
+        expect(h.get('src/a.ts')).toEqual({ commits90: 1, commits365: 2, lines90: 4, lines365: 4, lastChange: now - 10 * 86_400_000 });
+        expect(h.get('logo.png')).toMatchObject({ commits365: 1, lines365: 0 });
     });
 
     test('a folder outside git has nothing to attribute', async () => {

@@ -30,7 +30,7 @@ import { Icon } from './icons.js';
 import type { EngineClient, HostActions, SearchResult } from './client.js';
 import { LayoutEngine, type Layout } from './layout.js';
 import { MapCanvas, type FocusRequest } from './MapCanvas.js';
-import { buildMapModel, DEFAULT_EDGE_LIMIT, flowRoles, keyOfExternal, LENSES, revealPlan, visibleEdges, type LensId } from './model.js';
+import { buildMapModel, DEFAULT_EDGE_LIMIT, flowRoles, keyOfExternal, LENSES, revealPlan, RISK_LENS, visibleEdges, type LensId } from './model.js';
 import { Matrix } from './Matrix.js';
 import { ArchitectureView } from './Architecture.js';
 import { FlowsView } from './Flows.js';
@@ -235,8 +235,23 @@ export function CodeArchyMap(props: CodeArchyMapProps) {
           : (authorshipNote ?? 'none in this view');
     const ownershipWhy =
         authorshipState?.state === 'ready' && authorshipState.people === undefined ? 'People ownership is turned off (in VS Code: the codearchy.authorship.people setting).' : authorshipWhy;
-    const lensOff = (id: LensId) => (id === 'authorship' ? authorshipNote : id === 'ownership' ? ownershipNote : undefined);
-    const lensWhy = (id: LensId) => (id === 'authorship' ? authorshipWhy : id === 'ownership' ? ownershipWhy : undefined);
+    /** The risk lenses: the same git history; Hotspots needs change history, Knowledge risk line ownership. */
+    const hasRisk = !!view?.nodes.some((n) => n.risk);
+    const riskNote = (id: LensId): string | undefined => {
+        if (!hasRisk) return authorshipNote ?? 'none in this view';
+        if (authorshipState?.state !== 'ready') return undefined;
+        if (id === 'hotspots' && authorshipState.historyFiles === undefined) return 'no change history';
+        if (id === 'knowledge-risk' && !authorshipState.lineOwnership) return 'no line ownership';
+        return undefined;
+    };
+    const riskWhy = (id: LensId): string | undefined =>
+        !hasRisk
+            ? authorshipWhy
+            : id === 'hotspots'
+              ? 'Hotspots need the last 12 months of git history, which this host did not read.'
+              : 'Knowledge risk needs line ownership from git blame, which this host did not compute.';
+    const lensOff = (id: LensId) => (id === 'authorship' ? authorshipNote : id === 'ownership' ? ownershipNote : RISK_LENS[id] ? riskNote(id) : undefined);
+    const lensWhy = (id: LensId) => (id === 'authorship' ? authorshipWhy : id === 'ownership' ? ownershipWhy : RISK_LENS[id] ? riskWhy(id) : undefined);
 
     // Inspector data for the selection.
     useEffect(() => {
@@ -783,6 +798,7 @@ export function CodeArchyMap(props: CodeArchyMapProps) {
                             onAddToTour={client.tours ? captureNode : undefined}
                             authorship={authorshipSource}
                             dataVersion={props.dataVersion ?? 0}
+                            {...(view ? { scope: { key: view.scope, name: view.breadcrumb[view.breadcrumb.length - 1]?.name ?? 'this part' } } : {})}
                         />
                     )}
                 </aside>

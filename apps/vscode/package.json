@@ -302,6 +302,34 @@
                         "After each commit, write which of its lines AI tools wrote (from CodeArchy's record) as a git note"
                     ],
                     "markdownDescription": "Record authorship in git notes (`refs/notes/codearchy-authorship`) so teammates can see it. Notes stay local until you push them: `git push origin refs/notes/codearchy-authorship`."
+                },
+                "codearchy.risk.inactiveMonths": {
+                    "type": "integer",
+                    "default": 6,
+                    "minimum": 1,
+                    "maximum": 120,
+                    "markdownDescription": "The risk lenses: after how many months without a commit in this repository someone counts as an inactive owner (Knowledge risk, and the AI risk factor \"No active owner\"). Wording is always \"no commits in this repo for N months\", never a guess about why."
+                },
+                "codearchy.risk.weightChurn": {
+                    "type": "number",
+                    "default": 0.5,
+                    "minimum": 0,
+                    "maximum": 10,
+                    "markdownDescription": "AI risk: how much recent churn (lines changed in the last 90 days, relative to the file's size) raises a file's unreviewed AI lines. 0 turns the factor off."
+                },
+                "codearchy.risk.weightTests": {
+                    "type": "number",
+                    "default": 0.5,
+                    "minimum": 0,
+                    "maximum": 10,
+                    "markdownDescription": "AI risk: how much \"no test file depends on it\" raises a file's unreviewed AI lines. 0 turns the factor off."
+                },
+                "codearchy.risk.weightOwner": {
+                    "type": "number",
+                    "default": 0.5,
+                    "minimum": 0,
+                    "maximum": 10,
+                    "markdownDescription": "AI risk: how much lines held by inactive people (see `codearchy.risk.inactiveMonths`) raise a file's unreviewed AI lines. 0 turns the factor off."
                 }
             }
         }

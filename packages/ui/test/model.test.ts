@@ -198,6 +198,30 @@ describe('Map model', () => {
 
 describe('Lenses', () => {
     const m = (over: Partial<typeof METRICS>) => ({ ...METRICS, ...over });
+    test('risk lenses: the evidence in words, coloured by rank in the view', () => {
+        const r = {
+            scores: { ai: 120, knowledge: 40, hotspot: 3000 },
+            levels: { ai: 5 as const, knowledge: 2 as const, hotspot: 4 as const },
+            unreviewedAi: 140,
+            lines: 600,
+            untested: 1,
+            commits365: 5,
+            lines90: 80,
+            busFactor: 1,
+            inactiveShare: 0.6,
+            topShare: 92,
+        };
+        assert.deepStrictEqual(lensBadge(m({}), 'ai-risk', 'module', undefined, undefined, r)!.text, '140 unreviewed AI · untested · no active owner');
+        assert.strictEqual(lensBadge(m({}), 'ai-risk', 'module', undefined, undefined, r)!.level, 5);
+        assert.strictEqual(lensBadge(m({}), 'knowledge-risk', 'component', undefined, undefined, r)!.text, '60% inactive · 1 person holds 92%');
+        assert.strictEqual(lensBadge(m({}), 'hotspots', 'module', undefined, undefined, r)!.text, '5 changes/yr · 600 lines');
+        assert.match(lensBadge(m({}), 'hotspots', 'module', undefined, undefined, r)!.title, /Rank in this view: 4 of 5/);
+        const quiet = { ...r, levels: {}, unreviewedAi: 0, commits365: 0, busFactor: 3, inactiveShare: 0, untested: 0.5 };
+        assert.deepStrictEqual(lensBadge(m({}), 'ai-risk', 'component', undefined, undefined, quiet), { text: 'no unreviewed AI lines', title: 'No AI-written lines left unchanged here' });
+        assert.strictEqual(lensBadge(m({}), 'knowledge-risk', 'component', undefined, undefined, quiet)!.text, 'bus factor 3');
+        assert.strictEqual(lensBadge(m({}), 'hotspots', 'component', undefined, undefined, quiet)!.level, undefined);
+        assert.strictEqual(lensBadge(m({}), 'hotspots', 'component'), undefined); // no git history: no badge
+    });
     test('tests: a % on containers in 5 ordinal steps; tested / untested on files', () => {
         assert.deepStrictEqual(lensBadge(m({ codeModules: 10, testedModules: 6, testModules: 4 }), 'tests', 'component'), {
             level: 4,

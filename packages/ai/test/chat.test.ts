@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { MemoryAuditLog, ProviderRegistry, type ChatEvent, type ChatRequest, type ProviderAdapter, type ToolCall } from '@codearchy/providers';
 import type { Flow } from '@codearchy/protocol';
+import { AuthorshipIndex } from '@codearchy/core';
 import { checkCitations, GroundedChat, NodeSearch, stem, tokens, type ChatStreamEvent, type FlowSource } from '../src/index.js';
 import { FILES, index, reader } from './fixture.js';
 
@@ -243,6 +244,38 @@ describe('GroundedChat', () => {
             approximate: expect.any(String),
         });
         expect(bad).toMatchObject({ isError: true });
+    });
+
+    it('offers find_risks once git history is in: lists the riskiest files, explains one, and never names people', async () => {
+        const idx = index();
+        const files = idx.hierarchy.nodes.filter((n) => n.kind === 'module').map((n) => n.path);
+        const now = Date.UTC(2026, 11, 1);
+        const risk = new AuthorshipIndex(idx, () => 20, {
+            ranges: new Map([[files[0]!, [{ start: 1, end: 12, origin: 'ai' as const, agent: 'copilot' }]]]),
+            commits: new Map(),
+            stats: { commits: 3, aiCommits: 1, blamedFiles: 1 },
+            people: ['Grace Hopper'],
+            owners: new Map(files.map((f) => [f, [{ person: 0, lines: 20, last: now - 400 * 86_400_000 }]])),
+            lastCommit: [now - 400 * 86_400_000],
+            history: new Map([[files[0]!, { commits90: 2, commits365: 5, lines90: 20, lines365: 40 }]]),
+        }, { now }).risk;
+        let ready = false;
+        const fake = model([{ calls: [{ name: 'find_risks', args: {} }, { name: 'find_risks', args: { kind: 'knowledge' } }, { name: 'find_risks', args: { key: `mod:${files[0]}` } }] }, { text: 'ok' }]);
+        const registry = new ProviderRegistry([fake.adapter], { policy: { tier: 'structure' } }, { resilience: false });
+        await registry.refresh();
+        const chat = new GroundedChat({ index: idx, readFile: reader(FILES), registry, risks: () => (ready ? risk : undefined) });
+        await run(chat.ask('q'));
+        expect(fake.requests[0]!.tools!.map((t) => t.name)).not.toContain('find_risks');
+        ready = true;
+        fake.requests.length = 0;
+        await run(chat.ask('Where is the unreviewed AI code?'));
+        expect(fake.requests[0]!.tools!.map((t) => t.name)).toContain('find_risks');
+        const [ai, knowledge, one] = (fake.requests[1]!.messages.filter((m) => m.role === 'tool') as Array<{ content: string }>).map((m) => JSON.parse(m.content));
+        expect(ai.results[0]).toMatchObject({ rank: 1, path: files[0], why: expect.stringMatching(/^12 unreviewed AI lines of 20/) });
+        expect(knowledge.results.length).toBe(files.length);
+        expect(one.aiRisk.factors.map((f: { factor: string }) => f.factor)).toEqual(['AI share', 'Not reviewed', 'Recent churn', 'No test reaches it', 'No active owner']);
+        expect(one.knowledgeRisk).toMatchObject({ busFactor: 1, mainHolders: [{ share: 100, inactive: true }] });
+        expect(JSON.stringify(fake.requests)).not.toMatch(/Grace|Hopper/);
     });
 
     it('stops looking after maxRounds and makes the model answer', async () => {

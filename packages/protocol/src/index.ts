@@ -18,6 +18,7 @@ export * from './companion.js';
 export * from './authorship.js';
 export * from './voice.js';
 export * from './architecture.js';
+export * from './risk.js';
 
 export interface SymbolInfo {
     name: string;

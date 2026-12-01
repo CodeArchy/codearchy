@@ -25,7 +25,7 @@ import {
 import type { Card } from './card.js';
 import { GroundedChat } from './chat.js';
 import { applyDesign, designArchitecture, designFacts, type StoredDesign } from './architecture.js';
-import type { FlowSource } from './tools.js';
+import type { FlowSource, RiskSource } from './tools.js';
 import { NodeSearch } from './search.js';
 import { MemoryCardStore, Summarizer, type CardStore } from './summarizer.js';
 
@@ -62,6 +62,8 @@ export interface AiHostOptions {
     cardSearchLimit?: number;
     /** Entrypoints and flows for the current index (enables chat's find_flows). */
     flows?(): FlowSource | undefined;
+    /** The risk lenses for the current index, once git history is in (enables chat's find_risks). */
+    risks?(): RiskSource | undefined;
     /** Where the architect model's system design is kept (per workspace), so it survives a reload. */
     designs?: { load(key: string): Promise<StoredDesign | undefined>; save(key: string, design: StoredDesign): Promise<void> };
 }
@@ -413,6 +415,7 @@ export class AiHost {
             registry: this.registry,
             cards: cardFor,
             ...(flows ? { flows } : {}),
+            ...(this.options.risks ? { risks: () => this.options.risks?.() } : {}),
             // Card text helps search; above the limit, names and paths keep it fast to build.
             ...(modules <= (this.options.cardSearchLimit ?? 3000) ? {} : { search: new NodeSearch(index) }),
         });

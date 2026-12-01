@@ -4,8 +4,9 @@
  * Nodes are stored in DFS pre-order, so a container's counts are a difference
  * of prefix sums over its Euler interval: O(1) per node after O(N) setup.
  */
-import type { AuthorshipCommit, AuthorshipCounts, AuthorshipOrigin, AuthorshipRange, AuthorshipStatus, NodeAuthorship, NodeOwner, NodeOwnership, View } from '@codearchy/protocol';
+import type { AuthorshipCommit, AuthorshipCounts, AuthorshipOrigin, AuthorshipRange, AuthorshipStatus, FileHistory, NodeAuthorship, NodeOwner, NodeOwnership, RiskSettings, View } from '@codearchy/protocol';
 import type { HierarchyIndex } from '../hierarchy/project.js';
+import { RiskIndex } from './risk.js';
 
 const ORIGINS: AuthorshipOrigin[] = ['ai', 'reviewed', 'human', 'unknown'];
 
@@ -33,6 +34,15 @@ export interface AuthorshipData {
     owners?: Map<string, FileOwner[]>;
     /** Display names, by person index. */
     people?: string[];
+    /**
+     * Line ownership was counted without names (people ownership off): the
+     * Knowledge risk lens shows counts only, and nothing names a person.
+     */
+    anonymous?: boolean;
+    /** Each person's latest commit in the repository (ms), by person index: who is still active. */
+    lastCommit?: number[];
+    /** Each workspace file's changes over the last 12 months (git log --numstat). */
+    history?: Map<string, FileHistory>;
 }
 
 /** At most this many owners are listed per part. */
@@ -44,11 +54,13 @@ export class AuthorshipIndex {
     /** prefix[o][i] = lines of origin o in nodes[0..i). */
     private readonly prefix: Record<AuthorshipOrigin, Float64Array>;
     private readonly owned = new Map<string, NodeOwnership | undefined>();
+    private riskIndex?: RiskIndex;
 
     constructor(
         private readonly index: HierarchyIndex,
         private readonly lines: (path: string) => number | undefined,
-        private readonly data: AuthorshipData
+        private readonly data: AuthorshipData,
+        private readonly riskOptions: { settings?: Partial<RiskSettings>; now?: number } = {}
     ) {
         const nodes = index.hierarchy.nodes;
         const n = nodes.length;
@@ -84,19 +96,42 @@ export class AuthorshipIndex {
         return out;
     }
 
-    /** The view with every node's counts (the Authorship lens) and main owner (the Ownership lens) attached. */
+    /** The risk lenses over the same evidence, built on first use. */
+    get risk(): RiskIndex {
+        this.riskIndex ??= new RiskIndex({
+            index: this.index,
+            counts: (p) => this.fileCounts(p),
+            ...(this.data.history ? { history: this.data.history } : {}),
+            ...(this.data.owners ? { owners: this.data.owners } : {}),
+            ...(this.data.lastCommit ? { lastCommit: this.data.lastCommit } : {}),
+            ...(this.data.people && !this.data.anonymous ? { names: this.data.people } : {}),
+            ...(this.riskOptions.now !== undefined ? { now: this.riskOptions.now } : {}),
+            ...(this.riskOptions.settings ? { settings: this.riskOptions.settings } : {}),
+        });
+        return this.riskIndex;
+    }
+
+    /** The view with every node's counts (the Authorship lens), main owner (the Ownership lens) and risk summary (the risk lenses) attached. */
     decorate(view: View): View {
-        return {
+        return this.risk.decorate({
             ...view,
             nodes: view.nodes.map((v) => {
                 const owner = this.owner(v.key);
                 return { ...v, authorship: this.counts(v.key) ?? emptyCounts(), ...(owner ? { owner } : {}) };
             }),
-        };
+        });
     }
 
     status(): AuthorshipStatus {
-        return { state: 'ready', ...this.data.stats, counts: this.counts('sys:root') ?? emptyCounts() };
+        const { people, ...stats } = this.data.stats;
+        return {
+            state: 'ready',
+            ...stats,
+            ...(people !== undefined && !this.data.anonymous ? { people } : {}),
+            counts: this.counts('sys:root') ?? emptyCounts(),
+            ...(this.data.history ? { historyFiles: this.data.history.size } : {}),
+            ...(this.data.owners ? { lineOwnership: true } : {}),
+        };
     }
 
     /**
@@ -106,7 +141,7 @@ export class AuthorshipIndex {
      */
     ownership(key: string): NodeOwnership | undefined {
         const owners = this.data.owners;
-        if (!owners) return undefined;
+        if (!owners || this.data.anonymous) return undefined;
         if (this.owned.has(key)) return this.owned.get(key);
         const i = this.index.indexOf(key);
         if (i === undefined) return undefined;
@@ -193,7 +228,8 @@ export class AuthorshipIndex {
             weekly: [...weeks].sort((a, b) => a[0] - b[0]).map(([week, ai]) => ({ week, ai })),
             commits,
             ...(node.kind === 'module' ? { ranges: this.data.ranges.get(node.path) ?? [] } : {}),
-            ...(this.data.owners ? { ownership: this.ownership(key)! } : {}),
+            ...(this.data.owners && !this.data.anonymous ? { ownership: this.ownership(key)! } : {}),
+            ...(node.kind !== 'symbol' ? { risk: this.risk.describe(key)! } : {}),
         };
     }
 }

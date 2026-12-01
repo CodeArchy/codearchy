@@ -3,7 +3,7 @@
  * containers (expanded nodes), leaf nodes, external nodes for port stubs,
  * and edges with a visual weight. No React, no DOM: unit-tested directly.
  */
-import type { AuthorshipCounts, AuthorshipOrigin, NodeMetrics, NodeOwner, View, ViewNode } from '@codearchy/protocol';
+import type { AuthorshipCounts, AuthorshipOrigin, NodeMetrics, NodeOwner, NodeRiskSummary, RiskKind, View, ViewNode } from '@codearchy/protocol';
 
 export type MapNodeType = 'container' | 'node' | 'external';
 
@@ -186,7 +186,10 @@ export function visibleEdges(model: MapModel, options: { all?: boolean; limit?: 
 
 // ─── lenses ─────────────────────────────────────────────────────────────────
 
-export type LensId = 'dependencies' | 'health' | 'tests' | 'authorship' | 'ownership';
+export type LensId = 'dependencies' | 'health' | 'tests' | 'authorship' | 'ownership' | 'ai-risk' | 'knowledge-risk' | 'hotspots';
+
+/** The risk lenses, by the risk kind each ranks. */
+export const RISK_LENS: Partial<Record<LensId, RiskKind>> = { 'ai-risk': 'ai', 'knowledge-risk': 'knowledge', hotspots: 'hotspot' };
 
 export const LENSES: Array<{ id: LensId; label: string; description: string }> = [
     { id: 'dependencies', label: 'Dependencies', description: 'Edge thickness is the number of dependencies.' },
@@ -194,6 +197,18 @@ export const LENSES: Array<{ id: LensId; label: string; description: string }> =
     { id: 'tests', label: 'Tests', description: 'Share of code files that at least one test file depends on.' },
     { id: 'authorship', label: 'Authorship', description: 'Share of lines AI tools wrote (from Co-authored-by trailers, bot commits and tool markers in git history), and how many were since changed by people.' },
     { id: 'ownership', label: 'Ownership', description: 'Who owns the code: each part’s main owner and their share of its lines (whoever last changed each line, from git blame). ⚠ marks parts where one person holds most of the lines.' },
+    {
+        id: 'ai-risk',
+        label: 'AI risk',
+        description:
+            'Where the unreviewed AI-written code is, weighted up where it changed recently, no test reaches it, or its owners have stopped committing. Ranked within this view (darker = riskier); the Inspector shows why.',
+    },
+    {
+        id: 'knowledge-risk',
+        label: 'Knowledge risk',
+        description: 'Bus factor: code only one person knows, or whose main authors have no recent commits in this repository. Ranked within this view (darker = riskier); the Inspector shows why.',
+    },
+    { id: 'hotspots', label: 'Hotspots', description: 'Big code that changes often: commits in the last 12 months × lines. Ranked within this view (darker = hotter); the Inspector shows the history.' },
 ];
 
 /** One person holding at least this share (and more than half on their own) is a risk worth flagging. */
@@ -244,7 +259,9 @@ export interface LensBadge {
 /** AI share (unchanged AI lines) → ordinal step: >0, ≥10%, ≥25%, ≥50%, ≥75%. */
 const AI_STEPS = [0, 0.1, 0.25, 0.5, 0.75];
 
-export function lensBadge(m: NodeMetrics, lens: LensId, kind: string, authorship?: AuthorshipCounts, owner?: NodeOwner): LensBadge | undefined {
+export function lensBadge(m: NodeMetrics, lens: LensId, kind: string, authorship?: AuthorshipCounts, owner?: NodeOwner, risk?: NodeRiskSummary): LensBadge | undefined {
+    const riskKind = RISK_LENS[lens];
+    if (riskKind) return riskBadge(riskKind, kind, risk);
     if (lens === 'ownership') {
         if (!owner) return undefined;
         const others = owner.people - 1;
@@ -296,6 +313,47 @@ export function lensBadge(m: NodeMetrics, lens: LensId, kind: string, authorship
         return { level, text: parts.join(' · '), title: `${parts.join(', ')} (of ${m.modules} files)` };
     }
     return undefined;
+}
+
+const fmt = (x: number) => x.toLocaleString();
+
+/** A risk lens' badge: the evidence in words, coloured by its rank in the view. */
+export function riskBadge(riskKind: RiskKind, kind: string, r?: NodeRiskSummary): LensBadge | undefined {
+    if (!r) return undefined;
+    const level = r.levels[riskKind];
+    const rank = level ? ` Rank in this view: ${level} of 5 (5 = riskiest fifth).` : '';
+    if (riskKind === 'ai') {
+        if (!r.unreviewedAi) return { text: 'no unreviewed AI lines', title: 'No AI-written lines left unchanged here' };
+        const parts = [`${fmt(r.unreviewedAi)} unreviewed AI`];
+        if (r.untested >= 1) parts.push('untested');
+        else if (r.untested > 0 && kind !== 'module') parts.push(`${Math.round(r.untested * 100)}% untested`);
+        if (r.inactiveShare >= 0.5) parts.push('no active owner');
+        return {
+            ...(level ? { level } : {}),
+            text: parts.join(' · '),
+            title: `${fmt(r.unreviewedAi)} of ${fmt(r.lines)} lines were written by AI tools and not changed by a person since.${r.lines90 ? ` ${fmt(r.lines90)} lines changed in the last 90 days.` : ''}${rank}`,
+        };
+    }
+    if (riskKind === 'knowledge') {
+        if (!r.busFactor) return undefined;
+        const parts: string[] = [];
+        if (r.inactiveShare > 0) parts.push(`${Math.max(1, Math.round(r.inactiveShare * 100))}% inactive`);
+        parts.push(r.busFactor === 1 ? (r.topShare ? `1 person holds ${r.topShare}%` : '1 person holds most') : `bus factor ${r.busFactor}`);
+        return {
+            ...(level ? { level } : {}),
+            text: parts.join(' · '),
+            title:
+                (r.busFactor === 1 ? `One person holds ${r.topShare ?? 'most'}% of the lines.` : `${r.busFactor} people together hold more than half the lines.`) +
+                (r.inactiveShare > 0 ? ` ${Math.round(r.inactiveShare * 100)}% of the lines are held by people with no recent commits in this repository.` : '') +
+                rank,
+        };
+    }
+    if (!r.commits365) return { text: 'no changes in 12 months', title: 'Not changed in the last 12 months' };
+    return {
+        ...(level ? { level } : {}),
+        text: `${fmt(r.commits365)} change${r.commits365 === 1 ? '' : 's'}/yr · ${fmt(r.lines)} lines`,
+        title: `${kind === 'module' ? 'Changed in' : 'Its files changed in'} ${fmt(r.commits365)} commit${r.commits365 === 1 ? '' : 's'} in the last 12 months; ${fmt(r.lines)} lines.${rank}`,
+    };
 }
 
 // ─── matrix (DSM) ───────────────────────────────────────────────────────────

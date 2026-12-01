@@ -6,6 +6,7 @@ import { Icon, type IconName } from './icons.js';
 import type { EngineClient, HostActions, SearchResult } from './client.js';
 import { lensBadge, type LensId } from './model.js';
 import { AuthorshipSection, type AuthorshipSource } from './Authorship.js';
+import { RiskSection, ScopeRisks } from './Risk.js';
 
 const KIND_TITLE: Record<string, string> = { system: 'System', package: 'Package', component: 'Component', module: 'File', symbol: 'Symbol' };
 
@@ -241,6 +242,8 @@ export interface InspectorProps {
     authorship?: AuthorshipSource;
     /** Bumps when the workspace's data changes (sections refetch). */
     dataVersion?: number;
+    /** The part the Map shows: with nothing selected, the Inspector lists its Top risks. */
+    scope?: { key: string; name: string };
 }
 
 type InspectorTab = 'overview' | 'uses' | 'usedBy' | 'inside';
@@ -292,6 +295,9 @@ export function Inspector(props: InspectorProps) {
             <div className="ca-inspector">
                 <div className="ca-panel-title">Inspector</div>
                 <p className="ca-muted">Click a node to trace what it uses and what uses it. Double-click (or +) expands it right here; click an arrow to see the imports behind it.</p>
+                {props.authorship && props.scope ? (
+                    <ScopeRisks scopeKey={props.scope.key} scopeName={props.scope.name} source={props.authorship} dataVersion={props.dataVersion ?? 0} lens={props.lens} onReveal={props.onReveal} />
+                ) : null}
             </div>
         );
     }
@@ -382,6 +388,7 @@ export function Inspector(props: InspectorProps) {
                     <>
                         {props.ai && d.kind !== 'symbol' ? <CardSection ai={props.ai} nodeKey={d.key} nameOf={props.nameOf} onReveal={props.onReveal} /> : null}
                         <HealthAndTests details={d} lens={props.lens} host={host} />
+                        {props.authorship && d.kind !== 'symbol' ? <RiskSection nodeKey={d.key} source={props.authorship} dataVersion={props.dataVersion ?? 0} lens={props.lens} onReveal={props.onReveal} /> : null}
                         {props.authorship && d.kind !== 'symbol' ? <AuthorshipSection nodeKey={d.key} source={props.authorship} dataVersion={props.dataVersion ?? 0} lens={props.lens} onReveal={props.onReveal} /> : null}
                     </>
                 ) : tab === 'uses' ? (

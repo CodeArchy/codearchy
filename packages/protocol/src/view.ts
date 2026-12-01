@@ -6,6 +6,7 @@
  */
 import type { ComponentRole, HierarchyKind } from './hierarchy.js';
 import type { AuthorshipCounts, NodeOwner } from './authorship.js';
+import type { NodeRiskSummary } from './risk.js';
 
 export interface ViewRequest {
     /** Key of the node being drilled into (default: the system root). */
@@ -61,6 +62,8 @@ export interface ViewNode {
     authorship?: AuthorshipCounts;
     /** The main owner of its lines (git blame), when people ownership is on. */
     owner?: NodeOwner;
+    /** The risk lenses (AI risk, Knowledge risk, Hotspots), when the host has git history. */
+    risk?: NodeRiskSummary;
 }
 
 export interface ViewEdge {

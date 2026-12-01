@@ -57,7 +57,7 @@ export function activate(context: vscode.ExtensionContext): CodeArchyApi {
     // AI (chat, summary cards, providers): runs here, beside the index; the panel talks to it over postMessage.
     ArchitecturePanel.aiHost = createVscodeAiHost(
         context,
-        { index: () => pipeline?.currentIndex(), flows: () => pipeline?.currentFlows(), readFile: async (rel) => pipeline?.readWorkspaceFile(rel) },
+        { index: () => pipeline?.currentIndex(), flows: () => pipeline?.currentFlows(), risks: () => pipeline?.currentRisks(), readFile: async (rel) => pipeline?.readWorkspaceFile(rel) },
         (event) => ArchitecturePanel.postAiEvent(event),
     );
     // Authorship in the editor: capture into the ledger, the gutter, Mark as reviewed / Correct.
@@ -90,6 +90,8 @@ export function activate(context: vscode.ExtensionContext): CodeArchyApi {
         if (e.affectsConfiguration('codearchy.ui')) ArchitecturePanel.reload();
         // Authorship turned on or off, people ownership included: recompute (the views refresh when it's done).
         if (e.affectsConfiguration('codearchy.authorship.enabled') || e.affectsConfiguration('codearchy.authorship.people')) pipeline?.refreshAuthorship();
+        // Risk weights or the inactivity window: re-rank from the same git data.
+        else if (e.affectsConfiguration('codearchy.risk')) pipeline?.refreshRisk();
     });
 
     const extensionVersion =
