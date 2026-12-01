@@ -26,7 +26,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, 
 import { ReactFlowProvider } from '@xyflow/react';
 import type { AiClient, AuthorshipStatus, EdgeExplanation, Flow, NodeDetails, TourDetails, TourStep, View, VoiceClient } from '@codearchy/protocol';
 import { AiSettingsPanel, ChatPanel, PreviewDialog } from './ai.js';
-import { Icon } from './icons.js';
+import { Icon, type IconName } from './icons.js';
 import type { EngineClient, HostActions, SearchResult } from './client.js';
 import { LayoutEngine, type Layout } from './layout.js';
 import { MapCanvas, type FocusRequest } from './MapCanvas.js';
@@ -76,6 +76,15 @@ type Mode = 'architecture' | 'map' | 'matrix' | 'insights' | 'flows' | 'tours';
 const MODE_LABEL: Record<Mode, string> = { architecture: 'Architecture', map: 'Map', matrix: 'Matrix', insights: 'Insights', flows: 'Flows', tours: 'Tours' };
 /** Modes that aren't the node-link canvas: no lens, legend or canvas keys. */
 const PAGE_MODES = new Set<Mode>(['architecture', 'insights', 'flows', 'tours']);
+const MODE_ICON: Record<Mode, IconName> = { map: 'map', architecture: 'layers', matrix: 'grid', insights: 'chart', flows: 'flow', tours: 'compass' };
+const MODE_TITLE: Record<Mode, string> = {
+    map: 'The Map: parts and their dependencies',
+    architecture: 'The system at a glance, in layers',
+    matrix: 'Dependency matrix of what the Map shows',
+    insights: 'Charts: authorship, ownership, risk and hotspots',
+    flows: 'Entrypoints, traced call by call',
+    tours: 'Guided tours of the codebase',
+};
 
 export function CodeArchyMap(props: CodeArchyMapProps) {
     const { client, host } = props;
@@ -537,12 +546,14 @@ export function CodeArchyMap(props: CodeArchyMapProps) {
                                 type="button"
                                 aria-pressed={mode === m}
                                 className={mode === m ? 'ca-on' : ''}
+                                title={MODE_TITLE[m]}
                                 onClick={() => {
                                     if (m === 'tours') setPlaying(undefined);
                                     setMode(m);
                                 }}
                             >
-                                {MODE_LABEL[m]}
+                                <Icon name={MODE_ICON[m]} size={14} />
+                                <span className="ca-mode-label">{MODE_LABEL[m]}</span>
                             </button>
                         ))}
                 </div>

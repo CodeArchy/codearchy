@@ -285,7 +285,14 @@
 .ca-status-text.ca-level-warning::before { background: var(--ca-warning); }
 .ca-lens-section p { margin: 2px 0; }
 .ca-segmented { display: inline-flex; border: 1px solid var(--ca-line); border-radius: 6px; overflow: hidden; }
-.ca-segmented button { background: var(--ca-bg); border: 0; padding: 3px 10px; cursor: pointer; }
+.ca-segmented button { background: var(--ca-bg); border: 0; padding: 3px 10px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+.ca-segmented button > .ca-icon { flex: none; color: var(--ca-muted); }
+.ca-segmented button.ca-on > .ca-icon { color: var(--ca-accent); }
+/* Narrow: the modes keep their icons; names stay for screen readers and in the tooltips. */
+@media (max-width: 1100px) {
+    .ca-segmented button { padding: 4px 8px; }
+    .ca-segmented .ca-mode-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
 .ca-segmented button + button { border-left: 1px solid var(--ca-line); }
 .ca-segmented button.ca-on { background: var(--ca-selected); font-weight: 600; }
 .ca-lens { color: var(--ca-muted); }
