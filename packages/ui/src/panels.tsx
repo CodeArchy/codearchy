@@ -267,7 +267,7 @@ function InspectorHead({ onHide }: { onHide?(): void }) {
             <span className="ca-panel-title">Inspector</span>
             <span className="ca-toolbar-gap" />
             {onHide ? (
-                <button type="button" className="ca-icon-button" title="Hide the side panel" aria-label="Hide the side panel" onClick={onHide}>
+                <button type="button" className="ca-icon-button" title="Hide this panel" aria-label="Hide this panel" onClick={onHide}>
                     <Icon name="panelRight" size={14} />
                 </button>
             ) : null}

@@ -464,7 +464,7 @@ function HotspotChart({ parts, selected, onSelect, onDrill }: PartChartProps) {
                                 </text>
                             </g>
                         ))}
-                        {ticks(maxY).map((t) => (
+                        {ticks(maxY).filter((t) => t > 0).map((t) => (
                             <g key={`y${t}`}>
                                 <line className="ca-grid" x1={pad.l} x2={width - pad.r} y1={sy(t)} y2={sy(t)} />
                                 <text className="ca-axis" x={pad.l - 6} y={sy(t) + 4} textAnchor="end">

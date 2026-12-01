@@ -129,7 +129,7 @@ for (const name of wanted) {
         assert.match(await mapNode('pkg:rust').locator('.ca-lens-badge').textContent(), /no issues|in cycles|hub|orphan/);
         await page.selectOption('.ca-lens select', 'tests');
         assert.match(await mapNode('pkg:rust').locator('.ca-lens-badge').textContent(), /% tested|tests only/);
-        await page.locator('.ca-inspector h3', { hasText: 'Health & tests' }).waitFor();
+        await page.locator('.ca-inspector .ca-icard-title', { hasText: 'Health & tests' }).waitFor();
         // Reveal web/src's files (they depend on each other), then the Matrix of this view.
         await page.locator('.ca-root').focus();
         await page.keyboard.press('Control+k');
