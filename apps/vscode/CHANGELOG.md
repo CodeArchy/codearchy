@@ -7,13 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-12-01
+
 ### Added
 
 - **Risk lenses: see where the risk is.** Three new lenses on the Map, from git history and the dependency graph (nothing is guessed, and AI isn't involved):
-  - **AI risk** finds unreviewed AI-written code: AI lines no person has changed since, weighted up where the file changed a lot in the last 90 days, no test file reaches it, or the people holding its lines have stopped committing. AI-written tests count half. Marking lines as reviewed lowers it.
+  - **AI risk** finds unreviewed AI-written code: AI lines no person has changed since, weighted up where the file changed a lot in the last 90 days, no test file imports it directly, or the people holding its lines have stopped committing. AI-written tests count half. Marking lines as reviewed lowers it.
   - **Knowledge risk** (bus factor) shows code one person holds most of, and code whose main authors have no commits in this repository for 6 months or more. It says "no commits in this repo for 7 months", never more than that. With people ownership off, it still works, with counts and no names.
   - **Hotspots** shows big code that changes often: commits in the last 12 months × lines.
-  Each lens ranks the parts in view in five steps. In the Inspector, **Why is this risky?** shows every factor with its number and evidence, and a part's **Top risks** list its riskiest files, each with one suggested action ("Add a test that covers it", "Assign a new owner", "Review its 40 AI-written lines"). With nothing selected, the Inspector lists the Top risks of what the Map shows. New settings: `codearchy.risk.inactiveMonths` and the three factor weights (`codearchy.risk.weightChurn`, `weightTests`, `weightOwner`).
+
+  Each lens ranks the parts in view in five steps. In the Inspector, **Why is this risky?** shows every factor with its number and evidence, and a part's **Top risks** list its riskiest files, each with one suggested action ("Make sure a test covers it", "Assign a new owner and walk them through it", "Review its 40 AI-written lines"). With nothing selected, the Inspector lists the Top risks of what the Map shows. New settings: `codearchy.risk.inactiveMonths` and the three factor weights (`codearchy.risk.weightChurn`, `weightTests`, `weightOwner`).
 - **Insights: the numbers as charts.** A new view beside Map, Architecture and Matrix charts the parts the Map shows. It has key numbers (lines, written by AI tools, unreviewed AI lines, bus factor, file changes) and these charts:
   - who wrote each part (AI lines per part, or each part's lines by origin);
   - where the risk is (parts ranked by AI risk, knowledge risk or hotspots);
@@ -23,7 +26,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
   Every chart has hover details and a table view. Click a part to inspect it, or double-click to look inside.
 - **Ask about risk.** Chat and the MCP server gain `find_risks`: the riskiest files of a kind in a part, or one part's factors. People are never named to AI.
-- **CLI (`npx codearchy`):** `codearchy risk` prints the Top risks as Markdown (or JSON with `--json`), with `--kind`, `--scope`, `--limit` and `--inactive-months`. `codearchy serve` gives the web app the risk lenses, and `codearchy mcp` adds `find_risks`.
 
 ### Changed
 
@@ -37,6 +39,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **AI model lists show only text models.** OpenAI, Gemini, OpenRouter, Groq and Mistral list every model they serve, so the model picker offered image, video, speech, transcription and moderation models (`gpt-image-1`, `sora-2`, `whisper-1`, `gemini-2.5-flash-preview-tts`…) that can't chat, summarise or plan. Those are gone, and automatic model choice can no longer land on one. OpenAI's embedding models are now recognised as such, so they leave the chat list too.
 - **Map and Navigator:** a folder holding a single code file is folded into its parent. If that file's name matched a file already there, you saw two identical names (`__init__.py` twice in a Python package with an `i18n/__init__.py`). The folded one now shows its folder, `i18n/__init__.py`. Names that don't clash stay as they were.
 - **Authorship:** a commit from Aider whose co-author line names a Gemini model (`aider (vertex_ai/gemini-2.5-pro) <aider@aider.chat>`) was credited to Gemini. It's now credited to Aider: a tool's own email domain counts before a name match. Thanks to @abhicodes-007 (#95).
+
+### CLI (`npx codearchy`) 0.2.0
+
+- **`codearchy risk`** prints the Top risks (AI risk, knowledge risk, hotspots) as Markdown tables, or JSON with `--json`. Each file comes with why and one suggested action, and people are never named. Options: `--kind`, `--scope <key>`, `--limit <n>`, `--inactive-months <n>`.
+- **`codearchy mcp`** adds `find_risks`, so your agent can ask where the unreviewed AI code, the bus-factor risks and the hotspots are.
+- **`codearchy serve`** gives the web app the risk lenses and the data for Insights.
+- The authorship fixes above (Aider commits naming a Gemini model, folded file names) apply to `codearchy authorship report`, `serve` and `mcp` too.
 
 ## [CLI 0.1.3] - 2026-11-27
 

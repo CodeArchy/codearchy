@@ -48,7 +48,7 @@ npx codearchy risk --scope dir:src/api       # inside one part
 
 Three kinds, from git history and the dependency graph (nothing is guessed):
 **AI risk** (unreviewed AI-written lines, weighted up for recent churn, no test
-reaching the file and owners with no recent commits), **knowledge risk** (code
+file importing it directly and owners with no recent commits), **knowledge risk** (code
 only one person knows, or whose authors stopped committing) and **hotspots**
 (commits in the last 12 months × lines). Each file comes with why and one
 suggested action. People are never named.

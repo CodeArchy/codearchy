@@ -48,7 +48,7 @@ export interface RiskFactor {
     label: string;
     /** 0–1; undefined when it can't be known here (no ownership data). */
     value?: number;
-    /** The evidence in words: "320 of 410 lines", "no test file depends on it". */
+    /** The evidence in words: "320 of 410 lines", "no test file imports it directly". */
     detail: string;
 }
 
@@ -75,7 +75,7 @@ export interface NodeRiskSummary {
     /** Unchanged AI lines (not reviewed or changed by a person since). */
     unreviewedAi: number;
     lines: number;
-    /** No test file reaches it (modules), or the share of its code files no test reaches (containers). */
+    /** No test file imports it directly (modules), or the share of its code files no test imports directly (containers). */
     untested: number;
     /** Commits that changed it in 12 months (containers: file changes, summed over their files). */
     commits365: number;
@@ -95,9 +95,9 @@ export interface RiskItem {
     kind: RiskKind;
     /** The ranking score (lines at risk). */
     score: number;
-    /** Why, in one line: "240 unreviewed AI lines · no test reaches it". */
+    /** Why, in one line: "240 unreviewed AI lines · no test imports it directly". */
     reason: string;
-    /** One suggested action: "Add a test", "Review these 240 AI-written lines", "Assign an owner". */
+    /** One suggested action: "Make sure a test covers it", "Review these 240 AI-written lines", "Assign an owner". */
     action: string;
 }
 

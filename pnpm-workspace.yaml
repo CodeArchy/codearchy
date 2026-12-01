@@ -23,6 +23,7 @@ overrides:
   protobufjs: ^7.6.6
   tar: ^7.5.23
   sharp: ^0.35.5
+  cross-spawn: ^7.1.2
 
   # Frozen during the monorepo move so the shipped webview bundle stays
   # byte-identical to the npm-built 1.1.1 (verified by hash). Lift these in a

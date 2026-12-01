@@ -66,8 +66,8 @@ describe('risk lenses', () => {
     test('Top risks: the riskiest files per kind, each with a reason and one action, never naming people', () => {
         const top = a.risk.describe('sys:root')!.top!;
         assert.deepStrictEqual(top.ai.map((i) => i.path), ['api/handlers.ts', 'core/orders.ts']);
-        assert.strictEqual(top.ai[0]!.action, 'Add a test that covers it');
-        assert.match(top.ai[0]!.reason, /^30 unreviewed AI lines of 40 · no test reaches it · 40 lines changed in 90 days$/);
+        assert.strictEqual(top.ai[0]!.action, 'Make sure a test covers it');
+        assert.match(top.ai[0]!.reason, /^30 unreviewed AI lines of 40 · no test imports it directly · 40 lines changed in 90 days$/);
         // orders is tested, but half its lines are held by someone inactive.
         assert.strictEqual(top.ai[1]!.action, 'Assign an owner who reviews it');
         // Hotspots: commits in 12 months × lines → orders 1200, handlers 160, util 20.

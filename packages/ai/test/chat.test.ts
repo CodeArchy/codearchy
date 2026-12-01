@@ -273,7 +273,7 @@ describe('GroundedChat', () => {
         const [ai, knowledge, one] = (fake.requests[1]!.messages.filter((m) => m.role === 'tool') as Array<{ content: string }>).map((m) => JSON.parse(m.content));
         expect(ai.results[0]).toMatchObject({ rank: 1, path: files[0], why: expect.stringMatching(/^12 unreviewed AI lines of 20/) });
         expect(knowledge.results.length).toBe(files.length);
-        expect(one.aiRisk.factors.map((f: { factor: string }) => f.factor)).toEqual(['AI share', 'Not reviewed', 'Recent churn', 'No test reaches it', 'No active owner']);
+        expect(one.aiRisk.factors.map((f: { factor: string }) => f.factor)).toEqual(['AI share', 'Not reviewed', 'Recent churn', 'No direct test', 'No active owner']);
         expect(one.knowledgeRisk).toMatchObject({ busFactor: 1, mainHolders: [{ share: 100, inactive: true }] });
         expect(JSON.stringify(fake.requests)).not.toMatch(/Grace|Hopper/);
     });

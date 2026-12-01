@@ -122,7 +122,7 @@ export const TOOL_SPECS: Record<string, ToolSpec> = {
     find_risks: {
         name: 'find_risks',
         description:
-            'Where the risk is, from git history and the graph (no guesses). kind "ai": unreviewed AI-written code, raised by recent churn, no test reaching it and no active owner. "knowledge": code only one person knows, or whose authors have stopped committing (bus factor). "hotspot": big files that change often. Without key: the riskiest files in scope (default the whole system), each with why and one suggested action. With key: that node\'s factors and evidence. People are never named.',
+            'Where the risk is, from git history and the graph (no guesses). kind "ai": unreviewed AI-written code, raised by recent churn, no test file importing it directly and no active owner. "knowledge": code only one person knows, or whose authors have stopped committing (bus factor). "hotspot": big files that change often. Without key: the riskiest files in scope (default the whole system), each with why and one suggested action. With key: that node\'s factors and evidence. People are never named.',
         parameters: {
             type: 'object',
             properties: {
@@ -428,7 +428,7 @@ function findRisks(args: Record<string, unknown>, ctx: ToolContext, node: (key: 
         ...(caveat ? { note: caveat } : items.length === 0 ? { note: 'Nothing to flag here' } : {}),
         method:
             kind === 'ai'
-                ? 'Ranked by unreviewed AI lines, weighted up for recent churn, no test reaching the file, and owners with no recent commits; test files count half'
+                ? 'Ranked by unreviewed AI lines, weighted up for recent churn, no test file importing it directly, and owners with no recent commits; test files count half'
                 : kind === 'knowledge'
                   ? 'Ranked by lines held by inactive people, plus half the lines of one person holding most of a file'
                   : 'Ranked by commits in the last 12 months × lines',
