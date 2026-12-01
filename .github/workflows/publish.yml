@@ -158,6 +158,19 @@ jobs:
           retention-days: 1
 
   # ─────────────────────────────────────────────────────────────────────────────
+  # 2b. FULL CHECK
+  #    The whole CI on Linux, macOS and Windows (PRs run it on Linux only).
+  #    Nothing is packaged or published unless it passes.
+  # ─────────────────────────────────────────────────────────────────────────────
+  full-check:
+    name: Full check
+    permissions:
+      contents: read
+    uses: ./.github/workflows/ci.yml
+    with:
+      full: true
+
+  # ─────────────────────────────────────────────────────────────────────────────
   # 3. PACKAGE
   #    Creates the release .vsix and runs a final content audit.
   # ─────────────────────────────────────────────────────────────────────────────
@@ -166,7 +179,7 @@ jobs:
     runs-on: ubuntu-latest
     # validate is listed as well as build: a job can read outputs only from the jobs in its
     # own `needs`, and the pre-release flag comes from validate.
-    needs: [validate, build]
+    needs: [validate, build, full-check]
     outputs:
       vsix_name: ${{ steps.vsix_meta.outputs.vsix_name }}
     defaults:
