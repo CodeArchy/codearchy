@@ -47,6 +47,11 @@ describe('classifyCommit', () => {
         assert.strictEqual(commit('fix\n\nAssisted-by: openai:gpt-5.5'), 'unknown-ai');
         assert.strictEqual(commit('fix\n\nAssisted-by: a closed-source coding agent'), 'unknown-ai');
         assert.strictEqual(commit('fix\n\nMade-with: Cursor'), 'cursor');
+        assert.strictEqual(commit('fix\n\nAI-assisted: OpenAI Codex was used to identify and apply this change.'), 'codex');
+        assert.strictEqual(commit('fix\n\nAI-assisted: yes'), 'unknown-ai');
+        assert.strictEqual(commit('fix\n\nAI-assisted: no'), undefined);
+        assert.strictEqual(commit('fix(x): y\n\nMade by [Open SWE](https://github.com/langchain-ai/open-swe)'), 'open-swe');
+        assert.strictEqual(commit('perf: x', 'codeflash-ai[bot]', '148906541+codeflash-ai[bot]@users.noreply.github.com'), 'codeflash');
         // A person who helped is not an AI.
         assert.strictEqual(commit('fix\n\nAssisted-by: Kai Smith <kai@example.com>'), undefined);
         assert.strictEqual(commit('docs: explain the Assisted-by: trailer'), undefined); // not a line of its own
@@ -73,6 +78,10 @@ describe('classifyCommit', () => {
         assert.strictEqual(commit('feat\n\nCo-authored-by: Abhi <abhi@mastra.ai>'), undefined);
         assert.strictEqual(commit('feat\n\nCo-authored-by: Amp Smith <amp.smith@acme.com>'), undefined);
         assert.strictEqual(commit('feat\n\nCo-authored-by: Factory Team <team@acme.com>'), undefined);
+        // A project's own bot whose name contains the word isn't the tool.
+        assert.strictEqual(commit('fix: x', 'ai-sdk-factory[bot]', '305873210+ai-sdk-factory[bot]@users.noreply.github.com'), undefined);
+        assert.strictEqual(commit('fix: x', 'factory[bot]', 'factory[bot]@users.noreply.github.com'), 'factory');
+        assert.strictEqual(commit('fix\n\nCo-authored-by: Continue Agent <noreply@continue.dev>'), 'continue');
     });
 
     test('vendor domains beat a model name in a co-author trailer', () => {

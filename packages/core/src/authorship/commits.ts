@@ -45,6 +45,8 @@ interface Agent {
     domains?: string[];
     /** The name is also a person's name: require the vendor domain or a bot account. */
     ambiguous?: boolean;
+    /** The name is a common word: it must be the whole name (`factory[bot]`), not part of another (`ai-sdk-factory[bot]`). */
+    exact?: boolean;
 }
 
 const AGENTS: Agent[] = [
@@ -64,14 +66,16 @@ const AGENTS: Agent[] = [
     { id: 'cline', names: ['cline'], domains: ['cline.bot'] },
     { id: 'opencode', names: ['opencode'], domains: ['opencode.ai'] },
     // Words people and projects use too: only with the vendor's domain or a bot account.
-    { id: 'amp', names: ['amp'], domains: ['ampcode.com'], ambiguous: true },
-    { id: 'continue', names: ['continue', 'continue agent'], domains: ['continue.dev'], ambiguous: true },
-    { id: 'factory', names: ['factory', 'factory-droid', 'droid'], domains: ['factory.ai'], ambiguous: true },
+    { id: 'amp', names: ['amp'], domains: ['ampcode.com'], ambiguous: true, exact: true },
+    { id: 'continue', names: ['continue', 'continue agent'], domains: ['continue.dev'], ambiguous: true, exact: true },
+    { id: 'factory', names: ['factory', 'factory-droid', 'droid'], domains: ['factory.ai'], ambiguous: true, exact: true },
     // AI code review: a co-author line means a suggestion it wrote was accepted (as with Copilot's).
     { id: 'coderabbit', names: ['coderabbitai', 'coderabbit'], ambiguous: true },
     { id: 'greptile', names: ['greptile-apps', 'greptile'], ambiguous: true },
     { id: 'cubic', names: ['cubic-dev-ai'], ambiguous: true },
     { id: 'ellipsis', names: ['ellipsis-dev'], ambiguous: true },
+    { id: 'codeflash', names: ['codeflash-ai'], ambiguous: true },
+    { id: 'open-swe', names: ['open-swe'], ambiguous: true },
 ];
 
 /** Tools named in an `Assisted-by:` or `Made-with:` value ("codex:gpt-5.5", "Claude (Opus 4.5)", "llama.cpp:local pi"). */
@@ -136,6 +140,19 @@ function hasWord(name: string, word: string): boolean {
 const NO_REPLY = new Set(['noreply', 'no-reply', 'donotreply', 'do-not-reply']);
 const isNoReply = (local: string) => NO_REPLY.has(local);
 
+/** The co-author's name (or the address before the @) names this tool. */
+function namesAgent(a: Agent, name: string, local: string): boolean {
+    if (a.exact) {
+        const bare = (s: string) => {
+            const t = s.endsWith('[bot]') ? s.slice(0, -'[bot]'.length) : s;
+            const plus = t.indexOf('+'); // 12345+factory[bot]@users.noreply.github.com
+            return (plus >= 0 ? t.slice(plus + 1) : t).trim();
+        };
+        return a.names.some((n) => bare(name) === n || bare(local) === n);
+    }
+    return a.names.some((n) => hasWord(name, n) || hasWord(local, n));
+}
+
 function agentOf(p: { name: string; email: string }): Agent | undefined {
     const domain = p.email.slice(p.email.lastIndexOf('@') + 1);
     const local = p.email.slice(0, p.email.lastIndexOf('@'));
@@ -146,12 +163,10 @@ function agentOf(p: { name: string; email: string }): Agent | undefined {
     for (const a of AGENTS) {
         const byDomain = !!a.domains?.some((d) => domain === d || domain.endsWith(`.${d}`));
         if (!byDomain) continue;
-        const byName = a.names.some((n) => hasWord(p.name, n) || hasWord(local, n));
-        if (byName || isNoReply(local)) return a;
+        if (namesAgent(a, p.name, local) || isNoReply(local)) return a;
     }
     for (const a of AGENTS) {
-        const byName = a.names.some((n) => hasWord(p.name, n) || hasWord(p.email.split('@')[0] ?? '', n));
-        if (byName && (isBot(p) || !a.ambiguous)) return a;
+        if (namesAgent(a, p.name, local) && (isBot(p) || !a.ambiguous)) return a;
     }
     return undefined;
 }
@@ -180,12 +195,15 @@ export function classifyCommit(c: Pick<CommitInfo, 'authorName' | 'authorEmail' 
         let line = raw.trim().toLowerCase();
         if (line.startsWith('🤖')) line = line.slice('🤖'.length).trim();
         if (line.startsWith('generated with [claude code]') || line.startsWith('generated with claude code')) return { agent: 'claude-code', evidence: '"Generated with Claude Code" line in the message' };
-        for (const trailer of ['assisted-by:', 'made-with:']) {
+        for (const trailer of ['assisted-by:', 'made-with:', 'ai-assisted:']) {
             if (!line.startsWith(trailer)) continue;
             const value = raw.trim().slice(trailer.length).trim();
-            const agent = assistantOf(value);
-            if (agent) return { agent, evidence: `${raw.trim().slice(0, trailer.length - 1)}: ${value.slice(0, 80)}` };
+            // `AI-assisted:` says it's an AI whatever follows ("yes", "Codex was used…"), unless it says no.
+            const declined = ['no', 'none', 'false', 'n/a'].some((w) => value.toLowerCase() === w || value.toLowerCase().startsWith(`${w} `) || value.toLowerCase().startsWith(`${w}.`));
+            const agent = assistantOf(value) ?? (trailer === 'ai-assisted:' && value && !declined ? 'unknown-ai' : undefined);
+            if (agent && !declined) return { agent, evidence: `${raw.trim().slice(0, trailer.length - 1)}: ${value.slice(0, 80)}` };
         }
+        if (line.startsWith('made by [open swe]')) return { agent: 'open-swe', evidence: '"Made by [Open SWE]" line in the message' };
     }
     // 4. A link to the agent's session (cloud agents write it into the commit or the squashed PR).
     for (const [text, agent, what] of SESSION_LINKS) if (lower.includes(text)) return { agent, evidence: `link to ${what}` };

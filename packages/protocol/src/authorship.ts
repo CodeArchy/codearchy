@@ -148,6 +148,8 @@ export const AGENT_NAMES: Readonly<Record<string, string>> = {
     greptile: 'Greptile',
     cubic: 'cubic',
     ellipsis: 'Ellipsis',
+    codeflash: 'Codeflash',
+    'open-swe': 'Open SWE',
     'unknown-ai': 'an AI tool',
 };
 
