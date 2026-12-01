@@ -74,7 +74,7 @@ describe('risk lenses', () => {
         assert.deepStrictEqual(top.hotspot.map((i) => [i.path, i.score]), [['core/orders.ts', 1200], ['api/handlers.ts', 160], ['core/util.ts', 20]]);
         // Knowledge, in lines at risk: orders 50 (Cy's inactive half), util 20 (all Cy's), then active sole holders at half weight.
         assert.deepStrictEqual(top.knowledge.map((i) => [i.path, i.score]), [['core/orders.ts', 50], ['core/util.ts', 20], ['api/handlers.ts', 18], ['core/orders.test.ts', 15], ['api/routes.ts', 5]]);
-        assert.strictEqual(top.knowledge[0]!.reason, '50% of the lines are held by people with no recent commits here');
+        assert.strictEqual(top.knowledge[0]!.reason, '50% of the lines are held by 1 person with no commits in this repository for 6+ months');
         assert.match(top.knowledge[1]!.reason, /^its main author \(100% of the lines\) has no commits in this repository for 9 months$/);
         assert.strictEqual(top.knowledge[1]!.action, 'Assign a new owner and walk them through it');
         assert.strictEqual(top.knowledge[2]!.reason, 'one person holds 90% of the lines');

@@ -4,7 +4,8 @@
  * it", git history (churn) and line ownership (git blame).
  *
  * Per file:
- *   AI risk    unreviewed AI lines × (1 + wc·churn + wt·untested + wo·ownerless) / (1 + wc + wt + wo)
+ *   AI risk    unreviewed AI lines × (1 + wc·churn + wt·untested + wo·ownerless) / (1 + wc + wt + wo),
+ *              halved in test files (AI-written tests are a smaller risk than the code they test)
  *              churn = lines changed in 90 days ÷ lines (capped at 1); untested = no
  *              test file depends on it; ownerless = share of its lines held by people
  *              with no commit in the repository for `inactiveMonths`
@@ -29,6 +30,8 @@ const DAY = 86_400_000;
 const MONTH = 30.44 * DAY;
 /** Top risks listed per kind. */
 const TOP = 10;
+/** AI risk in test files counts this much. */
+const TEST_WEIGHT = 0.5;
 /** Owners listed in "Why is this risky?". */
 const OWNERS = 5;
 
@@ -127,7 +130,7 @@ export class RiskIndex {
                     untested,
                     churn,
                     ...(ownerless !== undefined ? { ownerless } : {}),
-                    ai: c.ai * mult,
+                    ai: c.ai * mult * (test ? TEST_WEIGHT : 1),
                     hotspot: (history?.commits365 ?? 0) * lines,
                     knowledge: k?.score ?? 0,
                     ...(history ? { history } : {}),
@@ -389,7 +392,7 @@ export class RiskIndex {
         const base = { key: node.key, path: node.path, kind, score: Math.round(score * 10) / 10 };
         const n = (x: number) => x.toLocaleString('en');
         if (kind === 'ai') {
-            const reasons = [`${n(m.unreviewed)} unreviewed AI line${m.unreviewed === 1 ? '' : 's'} of ${n(m.lines)}`];
+            const reasons = [`${n(m.unreviewed)} unreviewed AI line${m.unreviewed === 1 ? '' : 's'} of ${n(m.lines)}${m.test ? ' (a test file)' : ''}`];
             if (m.untested) reasons.push('no test reaches it');
             if (m.churn >= 0.25) reasons.push(`${n(m.history?.lines90 ?? 0)} lines changed in 90 days`);
             if ((m.ownerless ?? 0) >= 0.5) reasons.push('no active owner');
@@ -405,11 +408,22 @@ export class RiskIndex {
             const top = k.ranked[0]!;
             const share = k.traced ? Math.round((top.lines / k.traced) * 100) : 0;
             const months = (h: Holding) => Math.floor((this.now - Math.max(h.last, this.input.lastCommit?.[h.person] ?? 0)) / MONTH);
-            if (k.inactiveLines && this.inactive(top)) {
-                return { ...base, reason: `its main author (${share}% of the lines) has no commits in this repository for ${months(top)} months`, action: 'Assign a new owner and walk them through it' };
-            }
-            if (k.inactiveLines) {
-                return { ...base, reason: `${Math.round((k.inactiveLines / k.traced) * 100)}% of the lines are held by people with no recent commits here`, action: 'Have an active owner review the older parts' };
+            // The reason is whichever part of the score is larger: lines held by inactive people, or one active person's hold.
+            if (k.inactiveLines && k.inactiveLines >= k.soleLines / 2) {
+                if (this.inactive(top) && share >= 25) {
+                    return {
+                        ...base,
+                        reason: `its ${share > 50 ? 'main' : 'top'} author (${share}% of the lines) has no commits in this repository for ${months(top)} months`,
+                        action: 'Assign a new owner and walk them through it',
+                    };
+                }
+                const people = k.ranked.filter((h) => this.inactive(h)).length;
+                const pct = Math.round((k.inactiveLines / k.traced) * 100);
+                return {
+                    ...base,
+                    reason: `${pct === 0 ? '<1' : pct}% of the lines are held by ${people === 1 ? '1 person' : `${n(people)} people`} with no commits in this repository for ${this.settings.inactiveMonths}+ months`,
+                    action: 'Have an active owner review the older parts',
+                };
             }
             return { ...base, reason: `one person holds ${share}% of the lines`, action: 'Get a second person to review or change it' };
         }
@@ -422,7 +436,7 @@ export class RiskIndex {
 
 const KIND_TITLE: Record<RiskKind, string> = { ai: 'AI risk', knowledge: 'Knowledge risk', hotspot: 'Hotspots' };
 const KIND_METHOD: Record<RiskKind, string> = {
-    ai: 'unreviewed AI-written lines, weighted up for recent churn, no test reaching the file and owners with no recent commits',
+    ai: 'unreviewed AI-written lines, weighted up for recent churn, no test reaching the file and owners with no recent commits (test files count half)',
     knowledge: 'lines held by people with no recent commits, plus half the lines of one person holding most of a file',
     hotspot: 'commits in the last 12 months × lines',
 };

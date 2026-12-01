@@ -201,14 +201,14 @@ export const LENSES: Array<{ id: LensId; label: string; description: string }> =
         id: 'ai-risk',
         label: 'AI risk',
         description:
-            'Where the unreviewed AI-written code is, weighted up where it changed recently, no test reaches it, or its owners have stopped committing. Ranked within this view (darker = riskier); the Inspector shows why.',
+            'Where the unreviewed AI-written code is, weighted up where it changed recently, no test reaches it, or its owners have stopped committing (test files count half). Ranked in five steps within this view; the Inspector shows why.',
     },
     {
         id: 'knowledge-risk',
         label: 'Knowledge risk',
-        description: 'Bus factor: code only one person knows, or whose main authors have no recent commits in this repository. Ranked within this view (darker = riskier); the Inspector shows why.',
+        description: 'Bus factor: code only one person knows, or whose main authors have no recent commits in this repository. Ranked in five steps within this view; the Inspector shows why.',
     },
-    { id: 'hotspots', label: 'Hotspots', description: 'Big code that changes often: commits in the last 12 months × lines. Ranked within this view (darker = hotter); the Inspector shows the history.' },
+    { id: 'hotspots', label: 'Hotspots', description: 'Big code that changes often: commits in the last 12 months × lines. Ranked in five steps within this view; the Inspector shows the history.' },
 ];
 
 /** One person holding at least this share (and more than half on their own) is a risk worth flagging. */
@@ -352,7 +352,7 @@ export function riskBadge(riskKind: RiskKind, kind: string, r?: NodeRiskSummary)
     return {
         ...(level ? { level } : {}),
         text: `${fmt(r.commits365)} change${r.commits365 === 1 ? '' : 's'}/yr · ${fmt(r.lines)} lines`,
-        title: `${kind === 'module' ? 'Changed in' : 'Its files changed in'} ${fmt(r.commits365)} commit${r.commits365 === 1 ? '' : 's'} in the last 12 months; ${fmt(r.lines)} lines.${rank}`,
+        title: `${kind === 'module' ? `Changed in ${fmt(r.commits365)} commit${r.commits365 === 1 ? '' : 's'}` : `${fmt(r.commits365)} file change${r.commits365 === 1 ? '' : 's'} (a commit counts once per file it touches)`} in the last 12 months; ${fmt(r.lines)} lines.${rank}`,
     };
 }
 

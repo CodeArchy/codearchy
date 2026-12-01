@@ -29,6 +29,7 @@ Every codebase has a map in someone's head. CodeArchy draws it from the code, ke
 
 - **Onboard in days, not weeks.** New engineers start with a generated tour of the system, follow any request from the route to the database, and ask questions whose answers point to the exact files and lines.
 - **See your people risk.** The Ownership lens shows who holds each part of the code today, and warns where one person holds most of it, before they go on leave.
+- **See where the risk is.** The AI risk lens finds unreviewed AI-written code, weighted up where it changes often, no test reaches it, or its owners have stopped committing. Knowledge risk shows code only one person knows, and Hotspots big code that changes often. Every score shows its evidence, and Top risks lists the riskiest files with one thing to do about each.
 - **Know what AI wrote.** The Authorship lens shows how much of each part AI tools wrote, from the evidence they leave in git (`Co-authored-by` trailers, coding-agent commits, tool markers). A branch report puts it in your pull request.
 - **Change things safely.** Click any part to see what it uses and what uses it. Health and Tests lenses show cycles, hubs, orphans and untested code.
 - **Keep your code private.** Everything is parsed on your machine. AI is optional, and when you use it, you decide what may leave your machine.
@@ -38,7 +39,7 @@ Every codebase has a map in someone's head. CodeArchy draws it from the code, ke
 | | |
 |---|---|
 | **Map** | The system as packages, components, files and symbols on one canvas. Double-click to expand a part in place; click to see what it uses and what uses it. Navigator, Inspector and ⌘K search. |
-| **Lenses** | Colour the Map by **Dependencies**, **Health** (cycles, hubs, orphans), **Tests**, **Authorship** (AI-written lines) or **Ownership** (who last changed the lines still there). |
+| **Lenses** | Colour the Map by **Dependencies**, **Health** (cycles, hubs, orphans), **Tests**, **Authorship** (AI-written lines), **Ownership** (who last changed the lines still there), **AI risk**, **Knowledge risk** (bus factor) or **Hotspots** (churn × size). |
 | **Matrix** | A dependency structure matrix that makes cycles and layering problems obvious. |
 | **Flows** | Every entrypoint (HTTP routes, CLI commands, jobs and listeners, UI routes, `main`) and what it does: each call in order, across the parts it passes through, down to the databases, caches, queues and APIs it reaches. |
 | **Tours** | **Start Here** is generated for every repository. Write your own tours from the Inspector or a flow and save them to `.codearchy/tours`, so they're reviewed and versioned like code. Narrated, with progress you can resume. |
@@ -77,7 +78,7 @@ Give Claude Code, Codex, Gemini CLI or Copilot your architecture map:
 claude mcp add codearchy -- npx -y codearchy mcp --root /path/to/repo
 ```
 
-The agent gets `overview`, `search`, `get_node`, `neighbors`, `explain_edge`, `find_flows` and `read_code`. See the [MCP guide](docs/guides/mcp.md) for other agents.
+The agent gets `overview`, `search`, `get_node`, `neighbors`, `explain_edge`, `find_flows`, `find_risks` and `read_code`. See the [MCP guide](docs/guides/mcp.md) for other agents.
 
 The CLI also writes authorship reports for pull requests: `npx codearchy authorship report`. Node.js 22 or later.
 
@@ -101,7 +102,7 @@ your files ─▶ tree-sitter (10 languages, on your machine) ─▶ symbols, im
                                                           ▼         │
      System ▸ Package ▸ Component ▸ File ▸ Symbol  ◀── hierarchy ───┘
           │
-          ├─ lenses: health · tests · authorship · ownership
+          ├─ lenses: health · tests · authorship · ownership · AI risk · knowledge risk · hotspots
           ├─ flows: entrypoints traced call by call to databases, queues and APIs
           ├─ tours: Start Here, and yours in .codearchy/tours
           └─ the map, read by your chosen model through tools, with citations
@@ -143,6 +144,8 @@ All of these are also in the Map, under **Settings**, for you or for the workspa
 | `codearchy.authorship.capture` | `true` | Record AI insertions as they happen in this editor |
 | `codearchy.authorship.agentLogs` | `[]` | Read these agents' session logs to see exactly which lines they wrote: `claude-code`, `codex`, `aider` |
 | `codearchy.authorship.gitNotes` | `off` | Record authorship in git notes, to share it with your team |
+| `codearchy.risk.inactiveMonths` | `6` | Months without a commit in the repository before someone counts as an inactive owner |
+| `codearchy.risk.weightChurn`, `weightTests`, `weightOwner` | `0.5` | How much recent churn, no test and no active owner raise a file's AI risk (`0` turns a factor off) |
 | `codearchy.ui` | `map` | `classic` shows the 1.x System, Flow and Dense views instead |
 | `codearchy.aiModel`, `codearchy.aiProcessing` | | Settings for the classic views' AI |
 

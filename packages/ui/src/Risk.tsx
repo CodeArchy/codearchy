@@ -139,12 +139,14 @@ function KnowledgeRisk({ risk }: { risk: NodeRisk }) {
 function Hotspot({ risk, history }: { risk: NodeRisk; history: boolean }) {
     if (!history) return null;
     const h = risk.hotspot;
+    // A part's figures add up its files: one commit touching three files is three file changes.
+    const unit = risk.top ? 'file change' : 'commit';
     return (
         <>
             <h4>Change history</h4>
             <p className="ca-muted">
                 {h.commits365
-                    ? `${h.commits365.toLocaleString()} commit${h.commits365 === 1 ? '' : 's'} in 12 months (${h.commits90.toLocaleString()} in the last 90 days) · ${h.lines90.toLocaleString()} lines changed in 90 days · ${risk.lines.toLocaleString()} lines now`
+                    ? `${h.commits365.toLocaleString()} ${unit}${h.commits365 === 1 ? '' : 's'} in 12 months (${h.commits90.toLocaleString()} in the last 90 days) · ${h.lines90.toLocaleString()} lines changed in 90 days · ${risk.lines.toLocaleString()} lines now`
                     : 'Not changed in the last 12 months.'}
                 {h.lastChange ? ` · last change ${dateFmt.format(h.lastChange)}` : ''}
             </p>

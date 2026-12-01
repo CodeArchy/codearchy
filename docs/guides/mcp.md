@@ -17,6 +17,7 @@ of its own and needs no API key.
 | `neighbors` | What a node depends on and what depends on it, one or two steps out |
 | `explain_edge` | The file-level dependencies and import sites behind a dependency |
 | `find_flows` | Entrypoints (HTTP routes, CLI commands, jobs and listeners, UI routes, `main`); with an `id`, that flow traced through the calls it makes, the parts it passes through and the databases, APIs and queues it reaches |
+| `find_risks` | Where the risk is, from git history: unreviewed AI-written code (`kind: "ai"`), code only one person knows or whose authors stopped committing (`"knowledge"`), and big files that change often (`"hotspot"`). The riskiest files in a scope, each with why and one suggested action; with a `key`, that node's factors and evidence. People are never named |
 | `read_code` | Numbered lines of an indexed source file (at most 120 per call) |
 
 All tools are read-only. The summaries come from docs, names and structure;

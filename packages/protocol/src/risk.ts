@@ -3,7 +3,7 @@
  * history (never invented by AI). Three kinds:
  *
  *   ai         unreviewed AI-written lines, raised by recent churn, no test
- *              reaching them and no active owner
+ *              reaching them and no active owner (test files count half)
  *   knowledge  lines only one person knows, or whose main authors have not
  *              committed in this repository for a while (bus factor)
  *   hotspot    code that changes often and is big: changes in the last 12
@@ -77,6 +77,7 @@ export interface NodeRiskSummary {
     lines: number;
     /** No test file reaches it (modules), or the share of its code files no test reaches (containers). */
     untested: number;
+    /** Commits that changed it in 12 months (containers: file changes, summed over their files). */
     commits365: number;
     lines90: number;
     /** Knowledge: the fewest people who hold more than half the lines (0 when unknown). */

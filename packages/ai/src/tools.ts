@@ -428,7 +428,7 @@ function findRisks(args: Record<string, unknown>, ctx: ToolContext, node: (key: 
         ...(caveat ? { note: caveat } : items.length === 0 ? { note: 'Nothing to flag here' } : {}),
         method:
             kind === 'ai'
-                ? 'Ranked by unreviewed AI lines, weighted up for recent churn, no test reaching the file, and owners with no recent commits'
+                ? 'Ranked by unreviewed AI lines, weighted up for recent churn, no test reaching the file, and owners with no recent commits; test files count half'
                 : kind === 'knowledge'
                   ? 'Ranked by lines held by inactive people, plus half the lines of one person holding most of a file'
                   : 'Ranked by commits in the last 12 months × lines',

@@ -34,9 +34,24 @@ claude mcp add codearchy -- npx -y codearchy mcp --root /path/to/repo
 ```
 
 The agent gets these tools: `overview`, `search`, `get_node`, `neighbors`,
-`explain_edge`, `find_flows` and `read_code`. If the agent shouldn't read
+`explain_edge`, `find_flows`, `find_risks` and `read_code`. If the agent shouldn't read
 source, add `--no-code`: it then sees names, signatures, docs and structure
 only.
+
+## Risk
+
+```sh
+npx codearchy risk                           # the riskiest files, per kind (Markdown)
+npx codearchy risk --kind ai --json          # unreviewed AI code only, as JSON
+npx codearchy risk --scope dir:src/api       # inside one part
+```
+
+Three kinds, from git history and the dependency graph (nothing is guessed):
+**AI risk** (unreviewed AI-written lines, weighted up for recent churn, no test
+reaching the file and owners with no recent commits), **knowledge risk** (code
+only one person knows, or whose authors stopped committing) and **hotspots**
+(commits in the last 12 months × lines). Each file comes with why and one
+suggested action. People are never named.
 
 ## Authorship
 
