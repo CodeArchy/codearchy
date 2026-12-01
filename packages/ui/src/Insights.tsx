@@ -6,7 +6,7 @@
  * part selects it (the Inspector explains it). Facts from git and the
  * graph only; nothing here is AI.
  */
-import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { AuthorshipCounts, View, ViewNode } from '@codearchy/protocol';
 import { useNodeAuthorship, dateFmt, type AuthorshipSource } from './Authorship.js';
 import { StatTile } from './InspectorCard.js';
@@ -31,18 +31,29 @@ export interface InsightsProps {
     onDrill(key: string): void;
 }
 
-function useWidth<T extends HTMLElement>(): [React.RefObject<T | null>, number] {
-    const ref = useRef<T>(null);
-    const [w, setW] = useState(0);
-    useLayoutEffect(() => {
-        const el = ref.current;
-        if (!el) return;
-        const ro = new ResizeObserver(() => setW(el.clientWidth));
-        ro.observe(el);
-        setW(el.clientWidth);
-        return () => ro.disconnect();
+/**
+ * A chart's plot area: its element (for the tooltip's position) and its
+ * width. The plot is a new element whenever it comes back (Table → Chart),
+ * so the size observer follows the element, never the first one it saw.
+ */
+function usePlot(): { ref: (el: HTMLDivElement | null) => void; width: number; host: React.RefObject<HTMLDivElement | null> } {
+    const host = useRef<HTMLDivElement | null>(null);
+    const [el, setEl] = useState<HTMLDivElement | null>(null);
+    const [width, setWidth] = useState(0);
+    const ref = useCallback((node: HTMLDivElement | null) => {
+        host.current = node;
+        setEl(node);
     }, []);
-    return [ref, w];
+    useLayoutEffect(() => {
+        if (!el) return;
+        // A detached element measures 0: ignore it rather than blank the chart.
+        const measure = () => el.isConnected && el.clientWidth > 0 && setWidth(el.clientWidth);
+        const ro = new ResizeObserver(measure);
+        ro.observe(el);
+        measure();
+        return () => ro.disconnect();
+    }, [el]);
+    return { ref, width, host };
 }
 
 /** One tooltip per chart: value first, then the label (text only, never HTML). */
@@ -54,8 +65,7 @@ interface Tip {
     lines?: string[];
 }
 
-function useTip(): [Tip | undefined, (e: { clientX: number; clientY: number; currentTarget: Element }, tip: Omit<Tip, 'x' | 'y'>) => void, () => void, React.RefObject<HTMLDivElement | null>] {
-    const host = useRef<HTMLDivElement>(null);
+function useTip(host: React.RefObject<HTMLDivElement | null>): [Tip | undefined, (e: { clientX: number; clientY: number; currentTarget: Element }, tip: Omit<Tip, 'x' | 'y'>) => void, () => void] {
     const [tip, setTip] = useState<Tip>();
     const show = (e: { clientX: number; clientY: number; currentTarget: Element }, t: Omit<Tip, 'x' | 'y'>) => {
         const box = host.current?.getBoundingClientRect();
@@ -69,7 +79,7 @@ function useTip(): [Tip | undefined, (e: { clientX: number; clientY: number; cur
         }
         setTip({ ...t, x: x - box.left, y: y - box.top });
     };
-    return [tip, show, () => setTip(undefined), host];
+    return [tip, show, () => setTip(undefined)];
 }
 
 function Tooltip({ tip, width }: { tip?: Tip; width: number }) {
@@ -199,8 +209,8 @@ function PartName({ p, onSelect, onDrill, selected, y, width }: { p: ViewNode; o
 /** Who wrote each part: AI lines per part (AI-written and reviewed, ranked), or each part's lines by origin as a share. */
 function AuthorshipChart({ parts, selected, onSelect, onDrill }: PartChartProps) {
     const [mode, setMode] = useState<'lines' | 'share'>('lines');
-    const [ref, width] = useWidth<HTMLDivElement>();
-    const [tip, show, hide, host] = useTip();
+    const { ref, width, host } = usePlot();
+    const [tip, show, hide] = useTip(host);
     const aiOf = (p: ViewNode) => (p.authorship ? p.authorship.ai + p.authorship.reviewed : 0);
     const withLines = parts.filter((p) => total(p.authorship) > 0);
     const rows = (
@@ -260,7 +270,7 @@ function AuthorshipChart({ parts, selected, onSelect, onDrill }: PartChartProps)
                     ))}
                 </ul>
             </div>
-            <div ref={(el) => { (ref as React.MutableRefObject<HTMLDivElement | null>).current = el; (host as React.MutableRefObject<HTMLDivElement | null>).current = el; }} className="ca-chart-plot" onPointerLeave={hide}>
+            <div ref={ref} className="ca-chart-plot" onPointerLeave={hide}>
                 {width && rows.length ? (
                     <svg width={width} height={h} role="img" aria-label={mode === 'lines' ? 'AI-written lines per part' : 'Lines by origin per part'}>
                         {mode === 'share'
@@ -324,8 +334,8 @@ const RISK_TITLE: Record<RiskMetric, string> = { ai: 'AI risk', knowledge: 'Know
 /** The parts ranked by one risk at a time (one hue, largest first). */
 function RiskRanking({ parts, selected, onSelect, onDrill }: PartChartProps) {
     const [metric, setMetric] = useState<RiskMetric>('ai');
-    const [ref, width] = useWidth<HTMLDivElement>();
-    const [tip, show, hide, host] = useTip();
+    const { ref, width, host } = usePlot();
+    const [tip, show, hide] = useTip(host);
     const rows = parts
         .filter((p) => (p.risk?.scores[metric] ?? 0) > 0)
         .sort((a, b) => b.risk!.scores[metric] - a.risk!.scores[metric])
@@ -374,7 +384,7 @@ function RiskRanking({ parts, selected, onSelect, onDrill }: PartChartProps) {
                     </button>
                 ))}
             </div>
-            <div ref={(el) => { (ref as React.MutableRefObject<HTMLDivElement | null>).current = el; (host as React.MutableRefObject<HTMLDivElement | null>).current = el; }} className="ca-chart-plot" onPointerLeave={hide}>
+            <div ref={ref} className="ca-chart-plot" onPointerLeave={hide}>
                 {width && rows.length ? (
                     <svg width={width} height={rows.length * ROW} role="img" aria-label={`Parts ranked by ${RISK_TITLE[metric]}`}>
                         {rows.map((p, i) => {
@@ -402,8 +412,8 @@ function RiskRanking({ parts, selected, onSelect, onDrill }: PartChartProps) {
 
 /** Change × size: parts up and to the right are big and change often. The 5 hottest are coloured and the top 3 named. */
 function HotspotChart({ parts, selected, onSelect, onDrill }: PartChartProps) {
-    const [ref, width] = useWidth<HTMLDivElement>();
-    const [tip, show, hide, host] = useTip();
+    const { ref, width, host } = usePlot();
+    const [tip, show, hide] = useTip(host);
     const pts = parts.filter((p) => p.risk && p.risk.lines > 0);
     const hot = [...pts].sort((a, b) => b.risk!.scores.hotspot - a.risk!.scores.hotspot).filter((p) => p.risk!.scores.hotspot > 0);
     const rank = new Map(hot.slice(0, 5).map((p, i) => [p.key, i]));
@@ -453,7 +463,7 @@ function HotspotChart({ parts, selected, onSelect, onDrill }: PartChartProps) {
     );
     return (
         <ChartCard title="Hotspots: change × size" subtitle="Up and to the right: big code that changes often. The 5 hottest are coloured; both axes are logarithmic." table={table}>
-            <div ref={(el) => { (ref as React.MutableRefObject<HTMLDivElement | null>).current = el; (host as React.MutableRefObject<HTMLDivElement | null>).current = el; }} className="ca-chart-plot" onPointerLeave={hide}>
+            <div ref={ref} className="ca-chart-plot" onPointerLeave={hide}>
                 {width && pts.length ? (
                     <svg width={width} height={H} role="img" aria-label="Parts by changes in 12 months and lines">
                         {ticks(maxX).map((t) => (
@@ -549,8 +559,8 @@ function OwnersChart({ owners, total: lines }: { owners: Array<{ name: string; l
 
 /** AI lines still here, by the week they landed (one series). */
 function WeeklyChart({ weekly }: { weekly: Array<{ week: number; ai: number }> }) {
-    const [ref, width] = useWidth<HTMLDivElement>();
-    const [tip, show, hide, host] = useTip();
+    const { ref, width, host } = usePlot();
+    const [tip, show, hide] = useTip(host);
     const weeks = weekly.slice(-52);
     const H = 150;
     const pad = { l: 40, r: 8, t: 10, b: 24 };
@@ -579,7 +589,7 @@ function WeeklyChart({ weekly }: { weekly: Array<{ week: number; ai: number }> }
     );
     return (
         <ChartCard title="AI lines over time" subtitle="AI-written lines still in the code today, by the week their commit landed." table={table} wide>
-            <div ref={(el) => { (ref as React.MutableRefObject<HTMLDivElement | null>).current = el; (host as React.MutableRefObject<HTMLDivElement | null>).current = el; }} className="ca-chart-plot" onPointerLeave={hide}>
+            <div ref={ref} className="ca-chart-plot" onPointerLeave={hide}>
                 {width ? (
                     <svg width={width} height={H} role="img" aria-label={`AI lines by week, ${weeks.length} weeks`}>
                         {[0, peak / 2, peak].map((t) => (
