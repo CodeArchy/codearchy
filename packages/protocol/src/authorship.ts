@@ -138,6 +138,16 @@ export const AGENT_NAMES: Readonly<Record<string, string>> = {
     openhands: 'OpenHands',
     'amazon-q': 'Amazon Q',
     cline: 'Cline',
+    'mastra-code': 'Mastra Code',
+    opencode: 'OpenCode',
+    amp: 'Amp',
+    continue: 'Continue',
+    factory: 'Factory',
+    pi: 'Pi',
+    coderabbit: 'CodeRabbit',
+    greptile: 'Greptile',
+    cubic: 'cubic',
+    ellipsis: 'Ellipsis',
     'unknown-ai': 'an AI tool',
 };
 
