@@ -38,7 +38,7 @@ describe('codearchy mcp (in process, polyglot fixture)', () => {
 
     it('lists read-only tools, starting with overview', async () => {
         const { tools } = await session.client.listTools();
-        expect(tools.map((t) => t.name)).toEqual(['overview', 'search', 'get_node', 'neighbors', 'explain_edge', 'find_flows', 'read_code']);
+        expect(tools.map((t) => t.name)).toEqual(['overview', 'search', 'get_node', 'neighbors', 'explain_edge', 'find_flows', 'find_risks', 'read_code']);
         expect(tools.every((t) => t.annotations?.readOnlyHint === true)).toBe(true);
         expect(tools.find((t) => t.name === 'search')!.inputSchema).toMatchObject({ type: 'object', required: ['query'] });
     });
@@ -91,6 +91,17 @@ describe('codearchy mcp (in process, polyglot fixture)', () => {
         expect(await session.call('find_flows', { id: 'flow:nope' })).toMatchObject({ error: true, json: { error: expect.stringMatching(/No flow/) } });
     });
 
+    it('finds risks from git history (the fixture lives in this repository)', async () => {
+        const hot = await session.call('find_risks', { kind: 'hotspot' });
+        expect(hot.error).toBe(false);
+        expect(hot.json).toMatchObject({ kind: 'hotspot', scope: 'the whole system', method: expect.stringMatching(/commits in the last 12 months/) });
+        const one = await session.call('find_risks', { key: 'mod:go/cmd/server/main.go' });
+        expect(one.json.aiRisk.factors).toHaveLength(5);
+        expect(await session.call('find_risks', { key: 'dir:nope' })).toMatchObject({ error: true, json: { error: expect.stringMatching(/No node/) } });
+        const bad = (await session.client.callTool({ name: 'find_risks', arguments: { kind: 'nope' } })) as ToolResult;
+        expect(bad.isError).toBe(true); // rejected by the input schema
+    }, 120_000);
+
     it('reports bad arguments as tool errors', async () => {
         expect(await session.call('get_node', { key: 'dir:nope' })).toEqual({ error: true, json: { error: 'No node "dir:nope". Use search to find keys.' } });
         const bad = (await session.client.callTool({ name: 'neighbors', arguments: { key: 'sys:root', depth: 7 } })) as ToolResult;
@@ -139,7 +150,7 @@ describe('codearchy mcp over stdio (the built CLI)', () => {
             expect(client.getServerVersion()).toMatchObject({ name: 'codearchy' });
             expect(client.getInstructions()).toMatch(/Start with overview/);
             const { tools } = await client.listTools();
-            expect(tools).toHaveLength(7);
+            expect(tools).toHaveLength(8);
             const r = (await client.callTool({ name: 'overview', arguments: {} })) as ToolResult;
             expect(JSON.parse(r.content[0]!.text).system.name).toBe('polyglot');
         } finally {

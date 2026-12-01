@@ -26,11 +26,13 @@ import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, 
 import { ReactFlowProvider } from '@xyflow/react';
 import type { AiClient, AuthorshipStatus, EdgeExplanation, Flow, NodeDetails, TourDetails, TourStep, View, VoiceClient } from '@codearchy/protocol';
 import { AiSettingsPanel, ChatPanel, PreviewDialog } from './ai.js';
-import { Icon } from './icons.js';
+import { Icon, type IconName } from './icons.js';
 import type { EngineClient, HostActions, SearchResult } from './client.js';
 import { LayoutEngine, type Layout } from './layout.js';
 import { MapCanvas, type FocusRequest } from './MapCanvas.js';
-import { buildMapModel, DEFAULT_EDGE_LIMIT, flowRoles, keyOfExternal, LENSES, revealPlan, visibleEdges, type LensId } from './model.js';
+import { Insights } from './Insights.js';
+import { ViewSwitcher } from './ViewSwitcher.js';
+import { buildMapModel, DEFAULT_EDGE_LIMIT, flowRoles, keyOfExternal, LENSES, revealPlan, RISK_LENS, visibleEdges, type LensId } from './model.js';
 import { Matrix } from './Matrix.js';
 import { ArchitectureView } from './Architecture.js';
 import { FlowsView } from './Flows.js';
@@ -71,10 +73,19 @@ export interface CodeArchyMapProps {
 }
 
 type Selection = { kind: 'node'; key: string } | { kind: 'edge'; source: string; target: string } | undefined;
-type Mode = 'architecture' | 'map' | 'matrix' | 'flows' | 'tours';
-const MODE_LABEL: Record<Mode, string> = { architecture: 'Architecture', map: 'Map', matrix: 'Matrix', flows: 'Flows', tours: 'Tours' };
+type Mode = 'architecture' | 'map' | 'matrix' | 'insights' | 'flows' | 'tours';
+const MODE_LABEL: Record<Mode, string> = { architecture: 'Architecture', map: 'Map', matrix: 'Matrix', insights: 'Insights', flows: 'Flows', tours: 'Tours' };
 /** Modes that aren't the node-link canvas: no lens, legend or canvas keys. */
-const PAGE_MODES = new Set<Mode>(['architecture', 'flows', 'tours']);
+const PAGE_MODES = new Set<Mode>(['architecture', 'insights', 'flows', 'tours']);
+const MODE_ICON: Record<Mode, IconName> = { map: 'map', architecture: 'layers', matrix: 'grid', insights: 'chart', flows: 'flow', tours: 'compass' };
+const MODE_TITLE: Record<Mode, string> = {
+    map: 'Parts and how they depend on each other',
+    architecture: 'The system at a glance, in layers',
+    matrix: 'Who depends on whom, as a grid; cycles stand out',
+    insights: 'Charts: who wrote it, owners, risk, hotspots',
+    flows: 'What happens when a request or command comes in',
+    tours: 'Guided, narrated walks through the code',
+};
 
 export function CodeArchyMap(props: CodeArchyMapProps) {
     const { client, host } = props;
@@ -235,8 +246,23 @@ export function CodeArchyMap(props: CodeArchyMapProps) {
           : (authorshipNote ?? 'none in this view');
     const ownershipWhy =
         authorshipState?.state === 'ready' && authorshipState.people === undefined ? 'People ownership is turned off (in VS Code: the codearchy.authorship.people setting).' : authorshipWhy;
-    const lensOff = (id: LensId) => (id === 'authorship' ? authorshipNote : id === 'ownership' ? ownershipNote : undefined);
-    const lensWhy = (id: LensId) => (id === 'authorship' ? authorshipWhy : id === 'ownership' ? ownershipWhy : undefined);
+    /** The risk lenses: the same git history; Hotspots needs change history, Knowledge risk line ownership. */
+    const hasRisk = !!view?.nodes.some((n) => n.risk);
+    const riskNote = (id: LensId): string | undefined => {
+        if (!hasRisk) return authorshipNote ?? 'none in this view';
+        if (authorshipState?.state !== 'ready') return undefined;
+        if (id === 'hotspots' && authorshipState.historyFiles === undefined) return 'no change history';
+        if (id === 'knowledge-risk' && !authorshipState.lineOwnership) return 'no line ownership';
+        return undefined;
+    };
+    const riskWhy = (id: LensId): string | undefined =>
+        !hasRisk
+            ? authorshipWhy
+            : id === 'hotspots'
+              ? 'Hotspots need the last 12 months of git history, which this host did not read.'
+              : 'Knowledge risk needs line ownership from git blame, which this host did not compute.';
+    const lensOff = (id: LensId) => (id === 'authorship' ? authorshipNote : id === 'ownership' ? ownershipNote : RISK_LENS[id] ? riskNote(id) : undefined);
+    const lensWhy = (id: LensId) => (id === 'authorship' ? authorshipWhy : id === 'ownership' ? ownershipWhy : RISK_LENS[id] ? riskWhy(id) : undefined);
 
     // Inspector data for the selection.
     useEffect(() => {
@@ -472,13 +498,29 @@ export function CodeArchyMap(props: CodeArchyMapProps) {
         [view, reveal, toggleExpand, host]
     );
 
+    const availableModes = (['map', 'architecture', 'matrix', 'insights', 'flows', 'tours'] as const).filter((m) =>
+        m === 'architecture' ? !!client.architecture : m === 'flows' ? !!client.flows : m === 'tours' ? !!client.tours : true
+    );
+    const switchMode = (m: Mode) => {
+        if (m === 'tours') setPlaying(undefined);
+        setMode(m);
+    };
+
     const onKeyDown = (e: KeyboardEvent) => {
         if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
             e.preventDefault();
             return setSearching(true);
         }
         const target = e.target as HTMLElement;
-        if (target.closest('input, textarea, .ca-navigator')) return;
+        if (target.closest('input, textarea, select, [contenteditable="true"], .ca-navigator, .ca-view-menu')) return;
+        // 1–6: switch views (the order of the view menu).
+        if (/^[1-9]$/.test(e.key) && !e.metaKey && !e.ctrlKey && !e.altKey) {
+            const m = availableModes[Number(e.key) - 1];
+            if (m) {
+                e.preventDefault();
+                return switchMode(m);
+            }
+        }
         if (PAGE_MODES.has(mode)) return e.key === 'Escape' ? setSelection(undefined) : undefined;
         const key = selection?.kind === 'node' ? selection.key : undefined;
         if (e.key === 'Backspace') return up();
@@ -512,24 +554,11 @@ export function CodeArchyMap(props: CodeArchyMapProps) {
                 </button>
                 {view ? <Breadcrumb items={view.breadcrumb} onGo={drill} /> : <span />}
                 <span className="ca-toolbar-gap" />
-                <div className="ca-segmented" role="group" aria-label="View mode">
-                    {(['map', 'architecture', 'matrix', 'flows', 'tours'] as const)
-                        .filter((m) => (m === 'architecture' ? !!client.architecture : m === 'flows' ? !!client.flows : m === 'tours' ? !!client.tours : true))
-                        .map((m) => (
-                            <button
-                                key={m}
-                                type="button"
-                                aria-pressed={mode === m}
-                                className={mode === m ? 'ca-on' : ''}
-                                onClick={() => {
-                                    if (m === 'tours') setPlaying(undefined);
-                                    setMode(m);
-                                }}
-                            >
-                                {MODE_LABEL[m]}
-                            </button>
-                        ))}
-                </div>
+                <ViewSwitcher<Mode>
+                    value={mode}
+                    options={availableModes.map((m) => ({ id: m, label: MODE_LABEL[m], icon: MODE_ICON[m], description: MODE_TITLE[m] }))}
+                    onChange={switchMode}
+                />
                 <label className="ca-lens" hidden={PAGE_MODES.has(mode)}>
                     Lens{' '}
                     <select value={lens} onChange={(e) => setLens(e.target.value as LensId)} title={LENSES.find((l) => l.id === lens)?.description}>
@@ -608,6 +637,16 @@ export function CodeArchyMap(props: CodeArchyMapProps) {
                                 setMode('map');
                                 void reveal(key);
                             }}
+                        />
+                    ) : mode === 'insights' ? (
+                        <Insights
+                            view={view}
+                            source={authorshipSource}
+                            dataVersion={props.dataVersion ?? 0}
+                            unavailable={!client.authorshipStatus ? authorshipWhy : authorshipState?.state === 'unavailable' ? (authorshipState.reason ?? 'There is no git history here.') : undefined}
+                            selected={selectedKey}
+                            onSelect={(key) => setSelection({ kind: 'node', key })}
+                            onDrill={drill}
                         />
                     ) : mode === 'tours' ? (
                         <ToursList
@@ -783,6 +822,8 @@ export function CodeArchyMap(props: CodeArchyMapProps) {
                             onAddToTour={client.tours ? captureNode : undefined}
                             authorship={authorshipSource}
                             dataVersion={props.dataVersion ?? 0}
+                            {...(view ? { scope: { key: view.scope, name: view.breadcrumb[view.breadcrumb.length - 1]?.name ?? 'this part' } } : {})}
+                            onHide={() => setSideOpen(false)}
                         />
                     )}
                 </aside>

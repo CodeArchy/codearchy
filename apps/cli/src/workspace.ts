@@ -8,8 +8,8 @@ import * as fsp from 'node:fs/promises';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { AuthorshipIndex, markLines, renderBranchReport, withLedger, type AgentId, type AuthorshipData, type AuthorshipLedger, buildGraph, buildHierarchy, DEFAULT_EXCLUDE_PATTERNS, DEFAULT_LANGUAGE_IDS, FlowIndex, HierarchyIndex, readManifests, TourIndex, type Analyzer } from '@codearchy/core';
-import type { AuthorshipOrigin, AuthorshipStatus, BranchReport, FileAnalysis } from '@codearchy/protocol';
+import { AuthorshipIndex, markLines, renderBranchReport, renderRiskReport, riskReport, withLedger, type RiskReport, type AgentId, type AuthorshipData, type AuthorshipLedger, buildGraph, buildHierarchy, DEFAULT_EXCLUDE_PATTERNS, DEFAULT_LANGUAGE_IDS, FlowIndex, HierarchyIndex, readManifests, TourIndex, type Analyzer } from '@codearchy/core';
+import type { AuthorshipOrigin, AuthorshipStatus, BranchReport, FileAnalysis, RiskKind, RiskSettings } from '@codearchy/protocol';
 import { AgentLogIngester, computeBranchReport, computeGitAuthorship, createNodeAnalyzer, discover, fromPosix, type NodeFileSystem } from '@codearchy/platform-node';
 import { MemoryCardStore, NodeSearch, Summarizer, type Card } from '@codearchy/ai';
 
@@ -58,6 +58,8 @@ export interface WorkspaceOptions {
     onLedgerChange?: () => void;
     /** Agents whose session logs to read into the ledger (opt-in; only line ranges are kept). */
     agentLogs?: AgentId[];
+    /** How the risk lenses weigh their factors and when an owner counts as inactive. */
+    risk?: Partial<RiskSettings>;
 }
 
 const AUTHORSHIP_PENDING = "Authorship is still being traced from git (this takes longer in a partial or very large clone). Try again in a minute.";
@@ -212,7 +214,7 @@ export class Workspace {
         const inputs = this.authorshipInputs;
         if (!inputs || inputs.snap !== this.current) return;
         const data = this.options.ledger ? withLedger(inputs.data, this.options.ledger) : inputs.data!;
-        inputs.snap.authorship = new AuthorshipIndex(inputs.snap.index, (p) => inputs.lines.get(p), data);
+        inputs.snap.authorship = new AuthorshipIndex(inputs.snap.index, (p) => inputs.lines.get(p), data, this.options.risk ? { settings: this.options.risk } : {});
         inputs.snap.authorshipStatus = inputs.snap.authorship.status();
     }
 
@@ -244,6 +246,16 @@ export class Workspace {
             read: (rel) => this.readFile(rel),
         });
         return { report, markdown: renderBranchReport(report) };
+    }
+
+    /** The riskiest files per kind (Top risks), once git history is in. */
+    async riskReport(kinds?: RiskKind[], scope?: string, limit?: number): Promise<{ report: RiskReport; markdown: string }> {
+        const snap = await this.authorshipReady();
+        if (snap.authorshipStatus.state === 'computing') throw new Error(AUTHORSHIP_PENDING);
+        if (!snap.authorship) throw new Error(`Risk needs git history: ${snap.authorshipStatus.reason ?? 'it is not available here'}`);
+        if (scope && !snap.index.node(scope)) throw new Error(`No part "${scope}" in this workspace (keys look like dir:src/api or pkg:web).`);
+        const report = riskReport(snap.authorship.risk, snap.index, kinds, scope, limit);
+        return { report, markdown: renderRiskReport(report) };
     }
 
     /** "Mark as reviewed" / "Correct attribution" from the web app (through the Companion). */

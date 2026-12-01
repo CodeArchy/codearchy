@@ -42,6 +42,7 @@ export { classifyFiles, isManifest, isPackageMarker, isTourFile, TOURS_DIR, DEFA
 export { FlowIndex, FLOW_LIMITS, lastSegment } from './flows/trace.js';
 export { displayName, generateStartHere, START_HERE_ID, type StartHereOptions } from './tours/startHere.js';
 export { classifyCommit, subjectOf, type AuthorshipRule, type CommitAttribution, type CommitInfo } from './authorship/commits.js';
+export { renderRiskReport, RiskIndex, riskReport, riskSettings, type RiskInputs, type RiskReport } from './authorship/risk.js';
 export { AuthorshipIndex, emptyCounts, rangesFromBlame, total as authorshipTotal, weekOf, type AttributedCommit, type AuthorshipData, type FileOwner } from './authorship/index.js';
 export { lineCount } from './flows/enrich.js';
 export { addCounts, countLines, newDependencies, partLabel, partOf, renderBranchReport } from './authorship/report.js';

@@ -8,6 +8,14 @@
  * Identities are grouped by email (git blame applies .mailmap); bots and lines
  * not committed yet are left out.
  *
+ * Line ownership without names (`people` off, `ownership` on) counts the same
+ * lines per identity but keeps no names: the Knowledge risk lens shows counts.
+ *
+ * History (on by default): one `git log --numstat` over the last 12 months
+ * gives each file's commits and changed lines (the Hotspots and AI risk
+ * lenses), and the full log gives each person's latest commit (who is still
+ * active, for the Knowledge risk lens).
+ *
  * Read-only: `git log`, `git log --no-walk --name-only` and `git blame`. Works
  * on a workspace that is a subfolder of the repository.
  */
@@ -16,7 +24,7 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { classifyCommit, NOTES_REF, overlayRanges, parseNote, projectNotes, rangesFromBlame, serializeNote, subjectOf, type AttributedCommit, type AuthorshipData, type AuthorshipNote, type AuthorshipRule, type BlameRun, type FileOwner } from '@codearchy/core';
-import type { AuthorshipRange } from '@codearchy/protocol';
+import type { AuthorshipRange, FileHistory } from '@codearchy/protocol';
 
 export interface GitAuthorshipOptions {
     /** Commits read from HEAD back (default 100 000). */
@@ -26,8 +34,14 @@ export interface GitAuthorshipOptions {
     concurrency?: number;
     /** Extra AI markers (an in-house agent's co-author line…). */
     rules?: AuthorshipRule[];
-    /** People ownership: blame every workspace file (up to `maxFiles`) and count lines by who last changed them. */
+    /** People ownership: blame every workspace file (up to `maxFiles`) and count lines by who last changed them, with names. */
     people?: boolean;
+    /** Count lines by who last changed them even without names (default true; the Knowledge risk lens). */
+    ownership?: boolean;
+    /** Read the last 12 months of changes per file (default true; the Hotspots lens). */
+    history?: boolean;
+    /** "Now" for the history window (default Date.now()). */
+    now?: number;
     isCancelled?: () => boolean;
 }
 
@@ -109,28 +123,39 @@ export async function computeGitAuthorship(root: string, workspaceFiles: Iterabl
     }
     let log: string;
     try {
-        log = await git(root, ['log', `--max-count=${options.maxCommits ?? 100_000}`, `--format=%H${US}%ct${US}%an${US}%ae${US}%B${RS}`, 'HEAD']);
+        log = await git(root, ['log', `--max-count=${options.maxCommits ?? 100_000}`, `--format=%H${US}%ct${US}%an${US}%ae${US}%aE${US}%aN${US}%B${RS}`, 'HEAD']);
     } catch {
         return { ok: false, reason: 'The repository has no commits yet.' };
     }
 
     const commits = new Map<string, AttributedCommit>();
+    /** Each identity's latest commit (by .mailmap'd email, else name), as blame names them. */
+    const lastCommit = new Map<string, number>();
     let scanned = 0;
     for (const record of log.split(RS)) {
-        const [hash, time, authorName, authorEmail, message] = record.replace(/^\n/, '').split(US);
+        const [hash, time, authorName, authorEmail, mappedEmail, mappedName, message] = record.replace(/^\n/, '').split(US);
         if (!hash || hash.length < 40) continue;
         scanned++;
+        const who = (mappedEmail || mappedName || '').toLowerCase();
+        if (who) lastCommit.set(who, Math.max(lastCommit.get(who) ?? 0, Number(time) * 1000));
         const attribution = classifyCommit({ authorName: authorName ?? '', authorEmail: authorEmail ?? '', message: message ?? '' }, options.rules);
         if (attribution) commits.set(hash, { ...attribution, time: Number(time) * 1000, subject: subjectOf(message ?? '') });
     }
     const notes = await readAuthorshipNotes(root).catch(() => new Map<string, AuthorshipNote>());
-    const empty = (): GitAuthorship => ({ ok: true, data: { ranges: new Map(), commits, stats: { commits: scanned, aiCommits: commits.size, blamedFiles: 0, notedCommits: notes.size } }, truncated: false });
-    if (commits.size === 0 && notes.size === 0 && !options.people) return empty();
-
-    // The workspace files AI commits touched (git paths are relative to the repository root),
-    // followed through later renames (a moved file keeps its blame).
-    const renamed = commits.size || notes.size ? await renames(root) : new Map<string, string>();
+    const ownership = options.people || options.ownership !== false;
+    const wantHistory = options.history !== false;
     const inWorkspace = new Set(workspaceFiles);
+    // Followed through later renames (a moved file keeps its blame and its history).
+    const renamed = commits.size || notes.size || wantHistory ? await renames(root) : new Map<string, string>();
+    const history = wantHistory ? await fileHistory(root, prefix, inWorkspace, renamed, options.now ?? Date.now()).catch(() => undefined) : undefined;
+    const empty = (): GitAuthorship => ({
+        ok: true,
+        data: { ranges: new Map(), commits, stats: { commits: scanned, aiCommits: commits.size, blamedFiles: 0, notedCommits: notes.size }, ...(history ? { history } : {}) },
+        truncated: false,
+    });
+    if (commits.size === 0 && notes.size === 0 && !ownership) return empty();
+
+    // The workspace files AI commits touched (git paths are relative to the repository root).
     const touched = new Set<string>();
     const hashes = [...commits.keys()];
     for (let i = 0; i < hashes.length; i += 200) {
@@ -166,7 +191,7 @@ export async function computeGitAuthorship(root: string, workspaceFiles: Iterabl
     const maxFiles = options.maxFiles ?? 5000;
     // Files AI commits touched first (they need blame for AI lines), then, for ownership, every other file.
     const wanted = [...touched].sort();
-    if (options.people) for (const f of [...inWorkspace].sort()) if (!touched.has(f)) wanted.push(f);
+    if (ownership) for (const f of [...inWorkspace].sort()) if (!touched.has(f)) wanted.push(f);
     const files = wanted.slice(0, maxFiles);
     const ranges = new Map<string, AuthorshipRange[]>();
     const owners = new Map<string, FileOwner[]>();
@@ -183,7 +208,7 @@ export async function computeGitAuthorship(root: string, workspaceFiles: Iterabl
                     const r = overlayRanges(rangesFromBlame(runs, commits), projectNotes(runs, notes));
                     if (r.length) ranges.set(file, r);
                 }
-                if (options.people) {
+                if (ownership) {
                     const o = people.count(runs, authors);
                     if (o.length) owners.set(file, o);
                 }
@@ -194,7 +219,14 @@ export async function computeGitAuthorship(root: string, workspaceFiles: Iterabl
     };
     await Promise.all(Array.from({ length: Math.max(1, options.concurrency ?? 4) }, worker));
     const stats = { commits: scanned, aiCommits: commits.size, blamedFiles: files.length, notedCommits: notes.size, ...(options.people ? { people: people.size } : {}) };
-    const data: AuthorshipData = { ranges, commits: shown, stats, ...(options.people ? { owners, people: people.names() } : {}) };
+    const data: AuthorshipData = {
+        ranges,
+        commits: shown,
+        stats,
+        ...(ownership ? { owners, lastCommit: people.keys().map((k) => lastCommit.get(k) ?? 0) } : {}),
+        ...(options.people ? { people: people.names() } : ownership ? { anonymous: true } : {}),
+        ...(history ? { history } : {}),
+    };
     return { ok: true, data, truncated: wanted.length > files.length };
 }
 
@@ -212,6 +244,12 @@ const NOT_COMMITTED = '0'.repeat(40);
 class People {
     private readonly ids = new Map<string, number>();
     private readonly shown: Array<{ name: string; time: number }> = [];
+    private readonly keyOf: string[] = [];
+
+    /** Each person's identity key (lower-case email, else name), by index. */
+    keys(): string[] {
+        return this.keyOf;
+    }
 
     get size(): number {
         return this.shown.length;
@@ -243,6 +281,7 @@ class People {
         if (id === undefined) {
             id = this.shown.length;
             this.ids.set(key, id);
+            this.keyOf.push(key);
             this.shown.push({ name: a.name || a.mail, time: a.time });
         } else if (a.time > this.shown[id]!.time && a.name) this.shown[id] = { name: a.name, time: a.time };
         return id;
@@ -273,6 +312,66 @@ async function renames(root: string): Promise<Map<string, string>> {
         // no renames to follow
     }
     return map;
+}
+
+/**
+ * Each workspace file's changes in the last 12 months: commits and lines
+ * added + removed, in the last 90 days and the last 365, and its latest
+ * change. One `git log --numstat -z` pass; old paths follow renames to
+ * today's name. Merge commits are left out (their changes are their parents').
+ */
+export async function fileHistory(root: string, prefix: string, inWorkspace: ReadonlySet<string>, renamed: Map<string, string>, now: number): Promise<Map<string, FileHistory>> {
+    const since = Math.floor((now - 365 * 86_400_000) / 1000);
+    const out = await git(root, ['-c', 'core.quotePath=false', 'log', `--since=${since}`, '--no-merges', '-M', '--numstat', '-z', `--format=${RS}%ct`, 'HEAD']);
+    return parseHistory(out, (p) => {
+        const name = current(p, renamed);
+        if (!name.startsWith(prefix)) return undefined;
+        const rel = name.slice(prefix.length);
+        return inWorkspace.has(rel) ? rel : undefined;
+    }, now);
+}
+
+/** `git log --numstat -z --format=<RS>%ct` → per-file history (see fileHistory). */
+export function parseHistory(out: string, resolve: (gitPath: string) => string | undefined, now: number): Map<string, FileHistory> {
+    const result = new Map<string, FileHistory>();
+    const d90 = now - 90 * 86_400_000;
+    const d365 = now - 365 * 86_400_000;
+    const tokens = out.split('\0');
+    let time = 0;
+    const add = (gitPath: string, lines: number) => {
+        const rel = resolve(gitPath);
+        if (!rel || time < d365) return;
+        let h = result.get(rel);
+        if (!h) result.set(rel, (h = { commits90: 0, commits365: 0, lines90: 0, lines365: 0 }));
+        h.commits365++;
+        h.lines365 += lines;
+        if (time >= d90) {
+            h.commits90++;
+            h.lines90 += lines;
+        }
+        if (!h.lastChange || time > h.lastChange) h.lastChange = time;
+    };
+    for (let i = 0; i < tokens.length; i++) {
+        let t = tokens[i]!;
+        if (t.startsWith('\n')) t = t.slice(1);
+        if (!t) continue;
+        if (t.startsWith(RS)) {
+            time = Number(t.slice(1)) * 1000 || 0;
+            continue;
+        }
+        const parts = t.split('\t');
+        if (parts.length !== 3) continue;
+        // Binary files show "-": they count as a change, with no lines.
+        const lines = (Number(parts[0]) || 0) + (Number(parts[1]) || 0);
+        if (parts[2]) add(parts[2], lines);
+        else {
+            // A rename: "<added>\t<removed>\t\0<old>\0<new>".
+            const to = tokens[i + 2];
+            i += 2;
+            if (to) add(to, lines);
+        }
+    }
+    return result;
 }
 
 /** Follows a path through its renames to today's name (bounded, in case of cycles). */

@@ -7,8 +7,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Risk lenses: see where the risk is.** Three new lenses on the Map, from git history and the dependency graph (nothing is guessed, and AI isn't involved):
+  - **AI risk** finds unreviewed AI-written code: AI lines no person has changed since, weighted up where the file changed a lot in the last 90 days, no test file reaches it, or the people holding its lines have stopped committing. AI-written tests count half. Marking lines as reviewed lowers it.
+  - **Knowledge risk** (bus factor) shows code one person holds most of, and code whose main authors have no commits in this repository for 6 months or more. It says "no commits in this repo for 7 months", never more than that. With people ownership off, it still works, with counts and no names.
+  - **Hotspots** shows big code that changes often: commits in the last 12 months × lines.
+  Each lens ranks the parts in view in five steps. In the Inspector, **Why is this risky?** shows every factor with its number and evidence, and a part's **Top risks** list its riskiest files, each with one suggested action ("Add a test that covers it", "Assign a new owner", "Review its 40 AI-written lines"). With nothing selected, the Inspector lists the Top risks of what the Map shows. New settings: `codearchy.risk.inactiveMonths` and the three factor weights (`codearchy.risk.weightChurn`, `weightTests`, `weightOwner`).
+- **Insights: the numbers as charts.** A new view beside Map, Architecture and Matrix charts the parts the Map shows. It has key numbers (lines, written by AI tools, unreviewed AI lines, bus factor, file changes) and these charts:
+  - who wrote each part (AI lines per part, or each part's lines by origin);
+  - where the risk is (parts ranked by AI risk, knowledge risk or hotspots);
+  - change × size;
+  - who owns it;
+  - AI lines over time.
+
+  Every chart has hover details and a table view. Click a part to inspect it, or double-click to look inside.
+- **Ask about risk.** Chat and the MCP server gain `find_risks`: the riskiest files of a kind in a part, or one part's factors. People are never named to AI.
+- **CLI (`npx codearchy`):** `codearchy risk` prints the Top risks as Markdown (or JSON with `--json`), with `--kind`, `--scope`, `--limit` and `--inactive-months`. `codearchy serve` gives the web app the risk lenses, and `codearchy mcp` adds `find_risks`.
+
 ### Changed
 
+- **A view switcher instead of six buttons.** The toolbar shows the view you're in ("View · Map") as one button. Its menu lists every view (Map, Architecture, Matrix, Insights, Flows, Tours) with an icon, what it's for and a number key. Press 1–6 on the canvas to switch without opening it.
+- **A cleaner Inspector.** It has an INSPECTOR heading like the Navigator's (with a button to hide the panel) and a card for the selected part with its actions. Below that, each section is a card you can open and close, with its key numbers on the closed card ("60% tested · 1 orphan", "16 unreviewed AI · bus factor 1"). The card the current lens is about opens by itself and is marked, and CodeArchy remembers which cards you opened. Longer sections have tabs inside: Risk (AI risk / Knowledge / Change history) and Written by AI (Overview / Files / Commits).
+- **Authorship reads a little more of git.** One extra `git log --numstat` pass over the last 12 months gives each file's churn (Hotspots, AI risk). With people ownership off (`codearchy.authorship.people`), CodeArchy now also reads `git blame` on every file, as it does with it on, to count line ownership for Knowledge risk, but keeps no names: the Ownership lens stays off and nothing names a person.
 - **In the web app** (app.codearchy.com), every codebase you open now keeps its index. Before, after about five codebases, new ones were indexed in memory only and lost on reload. The browser engine also gains what the app's new Settings use: a list of the stored indexes with their sizes, an optional limit that removes the least recently opened ones (off unless you turn it on), and an export folder on your device (Chromium). A browser with no index for a codebase loads the copy from that folder, so another browser carries on without indexing again. VS Code isn't affected: its index lives on disk.
 
 ### Fixed

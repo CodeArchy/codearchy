@@ -287,6 +287,9 @@ export function withLedger(data: AuthorshipData | undefined, ledger: AuthorshipL
         commits: data?.commits ?? new Map(),
         stats: data?.stats ?? { commits: 0, aiCommits: 0, blamedFiles: 0 },
         ...(data?.owners ? { owners: data.owners, people: data.people ?? [] } : {}),
+        ...(data?.anonymous ? { anonymous: true } : {}),
+        ...(data?.lastCommit ? { lastCommit: data.lastCommit } : {}),
+        ...(data?.history ? { history: data.history } : {}),
     };
 }
 

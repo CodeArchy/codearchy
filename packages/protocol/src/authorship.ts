@@ -9,6 +9,8 @@
  * (VS Code: codearchy.authorship.people), and it is never sent to AI models.
  */
 
+import type { NodeRisk } from './risk.js';
+
 export type AuthorshipOrigin = 'ai' | 'reviewed' | 'human' | 'unknown';
 
 /** How sure an attribution is: from a log or live capture, declared by a commit, or inferred. */
@@ -63,6 +65,8 @@ export interface NodeAuthorship {
     ranges?: AuthorshipRange[];
     /** Who holds today's lines (from git blame), when people ownership is on. */
     ownership?: NodeOwnership;
+    /** The risk lenses' evidence ("Why is this risky?") and, for containers, the Top risks inside. */
+    risk?: NodeRisk;
 }
 
 /** A person's share of a part's lines today: the lines whose last change is theirs (git blame). */
@@ -114,6 +118,10 @@ export interface AuthorshipStatus {
     people?: number;
     /** Whole-workspace counts. */
     counts?: AuthorshipCounts;
+    /** Files with change history from the last 12 months (the Hotspots and risk lenses need it). */
+    historyFiles?: number;
+    /** Line ownership is known (git blame on every file), with or without names: the Knowledge risk lens. */
+    lineOwnership?: boolean;
 }
 
 /** Display names for the tool ids authorship records. */

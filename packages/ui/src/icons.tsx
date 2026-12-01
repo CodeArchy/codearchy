@@ -7,6 +7,9 @@
 import type { ReactNode } from 'react';
 
 export type IconName =
+    | 'grid'
+    | 'chart'
+    | 'compass'
     | 'sparkles'
     | 'send'
     | 'stop'
@@ -162,6 +165,14 @@ const PATHS: Record<IconName, ReactNode> = {
     play: <path d="M8 5.5v13l10-6.5z" />,
     external: <path d="M13.5 4.5h6v6M19.5 4.5 11 13M17.5 14v4.5a1.5 1.5 0 0 1-1.5 1.5H6A1.5 1.5 0 0 1 4.5 18.5V8.5A1.5 1.5 0 0 1 6 7h4.5" />,
     map: <path d="m3.5 6.5 5.5-2 6 2 5.5-2v13l-5.5 2-6-2-5.5 2zM9 4.5v13M15 6.5v13" />,
+    grid: <path d="M4.5 4.5h15v15h-15zM4.5 9.5h15M4.5 14.5h15M9.5 4.5v15M14.5 4.5v15" />,
+    chart: <path d="M4.5 19.5h15M7.5 16.5v-5M12 16.5v-10M16.5 16.5v-7" />,
+    compass: (
+        <>
+            <circle cx="12" cy="12" r="8.5" />
+            <path d="m15.5 8.5-2 5-5 2 2-5z" />
+        </>
+    ),
     volume: <path d="M4.5 9.5h3l4.5-4v13l-4.5-4h-3zM15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" />,
     mute: <path d="M4.5 9.5h3l4.5-4v13l-4.5-4h-3zM16 9.5l5 5M21 9.5l-5 5" />,
     pause: <path d="M8.5 5.5v13M15.5 5.5v13" />,

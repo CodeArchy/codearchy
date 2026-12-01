@@ -16,6 +16,7 @@ import {
     AuthorshipIndex,
     AuthorshipLedger,
     Analyzer,
+    RiskIndex,
     renderBranchReport,
     withLedger,
     markLines,
@@ -58,7 +59,7 @@ import {
     toPosix,
     walkFiles,
 } from '@codearchy/platform-node';
-import type { AuthorshipOrigin, AuthorshipRange, AuthorshipStatus, NodeDetails, Tour, View } from '@codearchy/protocol';
+import type { AuthorshipOrigin, AuthorshipRange, AuthorshipStatus, NodeDetails, RiskSettings, Tour, View } from '@codearchy/protocol';
 import { AnalysisProgress, ArchitectureGraph, ExtensionConfig, FileAnalysis, getConfig } from '../types';
 
 /** Requests the new UI (@codearchy/ui) sends through the webview. */
@@ -480,8 +481,21 @@ export class AnalysisPipeline {
         const state = this.state;
         if (!state || (!this.authorshipData && this.ledger.paths().length === 0)) return undefined;
         // The ledger (editor capture, reviews, corrections) over git's evidence, or alone without git.
-        this.authorshipIndex ??= new AuthorshipIndex(h, (p) => state.analyses.get(p)?.lines, withLedger(this.authorshipData, this.ledger));
+        this.authorshipIndex ??= new AuthorshipIndex(h, (p) => state.analyses.get(p)?.lines, withLedger(this.authorshipData, this.ledger), { settings: riskSettingsFromConfig() });
         return this.authorshipIndex;
+    }
+
+    /** The risk settings changed: rebuild the lenses from the same git data (no new git run). */
+    refreshRisk(): void {
+        this.authorshipIndex = undefined;
+        this.onAuthorshipChange?.();
+    }
+
+    /** The risk lenses for the current index, once git history is in (chat's find_risks). */
+    currentRisks(): RiskIndex | undefined {
+        const h = this.hierarchy();
+        if (!h || !this.authorshipData) return undefined;
+        return this.authorship(h)?.risk;
     }
 
     // ── the ledger ───────────────────────────────────────────────────────────
@@ -593,7 +607,8 @@ export class AnalysisPipeline {
         await this.readAgentLogs(state.root);
         if (run !== this.authorshipRun || state !== this.state) return;
         const people = vscode.workspace.getConfiguration('codearchy').get<boolean>('authorship.people', true);
-        const result = await computeGitAuthorship(state.root, state.analyses.keys(), { people, isCancelled: () => run !== this.authorshipRun });
+        // Line ownership is counted either way (the Knowledge risk lens); names only with people ownership on.
+        const result = await computeGitAuthorship(state.root, state.analyses.keys(), { people, ownership: true, isCancelled: () => run !== this.authorshipRun });
         if (run !== this.authorshipRun || state !== this.state) return;
         if (!result.ok) {
             this.authorshipData = undefined;
@@ -782,4 +797,13 @@ export class AnalysisPipeline {
     private log(message: string) {
         this.output?.appendLine(`[${new Date().toISOString()}] ${message}`);
     }
+}
+
+/** The risk lenses' settings (`codearchy.risk.*`). */
+export function riskSettingsFromConfig(): Partial<RiskSettings> {
+    const c = vscode.workspace.getConfiguration('codearchy');
+    return {
+        inactiveMonths: c.get<number>('risk.inactiveMonths', 6),
+        weights: { churn: c.get<number>('risk.weightChurn', 0.5), tests: c.get<number>('risk.weightTests', 0.5), owner: c.get<number>('risk.weightOwner', 0.5) },
+    };
 }
