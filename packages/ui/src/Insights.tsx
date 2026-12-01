@@ -196,17 +196,24 @@ function PartName({ p, onSelect, onDrill, selected, y, width }: { p: ViewNode; o
     );
 }
 
-/** Who wrote each part: AI, reviewed, human, unknown, as a share of its lines (stacked, one axis 0–100%). */
+/** Who wrote each part: AI lines per part (AI-written and reviewed, ranked), or each part's lines by origin as a share. */
 function AuthorshipChart({ parts, selected, onSelect, onDrill }: PartChartProps) {
+    const [mode, setMode] = useState<'lines' | 'share'>('lines');
     const [ref, width] = useWidth<HTMLDivElement>();
     const [tip, show, hide, host] = useTip();
-    const rows = parts
-        .filter((p) => total(p.authorship) > 0)
-        .sort((a, b) => (b.authorship!.ai + b.authorship!.reviewed) / total(b.authorship) - (a.authorship!.ai + a.authorship!.reviewed) / total(a.authorship) || total(b.authorship) - total(a.authorship))
-        .slice(0, 12);
+    const aiOf = (p: ViewNode) => (p.authorship ? p.authorship.ai + p.authorship.reviewed : 0);
+    const withLines = parts.filter((p) => total(p.authorship) > 0);
+    const rows = (
+        mode === 'lines'
+            ? withLines.filter((p) => aiOf(p) > 0).sort((a, b) => aiOf(b) - aiOf(a))
+            : withLines.sort((a, b) => aiOf(b) / total(b.authorship) - aiOf(a) / total(a.authorship) || total(b.authorship) - total(a.authorship))
+    ).slice(0, 12);
+    const noAi = withLines.filter((p) => aiOf(p) === 0).length;
+    const origins = mode === 'lines' ? AUTHORSHIP_ORIGINS.filter((o) => o.origin === 'ai' || o.origin === 'reviewed') : AUTHORSHIP_ORIGINS;
     const label = Math.min(150, Math.max(90, width * 0.32));
-    const plot = Math.max(40, width - label - 44);
-    const h = rows.length * ROW + 22;
+    const plot = Math.max(40, width - label - (mode === 'lines' ? 80 : 44));
+    const peak = Math.max(1, ...rows.map(aiOf));
+    const h = rows.length * ROW + (mode === 'share' ? 22 : 4);
     const table = (
         <table>
             <thead>
@@ -218,7 +225,7 @@ function AuthorshipChart({ parts, selected, onSelect, onDrill }: PartChartProps)
                 </tr>
             </thead>
             <tbody>
-                {rows.map((p) => (
+                {withLines.map((p) => (
                     <tr key={p.key}>
                         <td>{p.name}</td>
                         {AUTHORSHIP_ORIGINS.map((o) => (
@@ -230,59 +237,81 @@ function AuthorshipChart({ parts, selected, onSelect, onDrill }: PartChartProps)
         </table>
     );
     return (
-        <ChartCard title="Who wrote it" subtitle="Each part's lines by origin, most AI-written first. Unknown: no evidence either way." table={table}>
-            <ul className="ca-chart-legend" aria-label="Legend">
-                {AUTHORSHIP_ORIGINS.map((o) => (
-                    <li key={o.origin} title={o.title}>
-                        <span className={`ca-swatch ca-auth-${o.origin}`} aria-hidden="true" />
-                        {o.label}
-                    </li>
-                ))}
-            </ul>
+        <ChartCard
+            title="Who wrote it"
+            subtitle={mode === 'lines' ? 'AI-written lines per part (reviewed: since changed by a person), most first.' : "Each part's lines by origin, most AI-written first. Unknown: no evidence either way."}
+            table={table}
+        >
+            <div className="ca-chart-controls">
+                <div className="ca-card-tabs" role="tablist" aria-label="Measure">
+                    <button type="button" role="tab" aria-selected={mode === 'lines'} className={mode === 'lines' ? 'ca-on' : ''} onClick={() => setMode('lines')}>
+                        AI lines
+                    </button>
+                    <button type="button" role="tab" aria-selected={mode === 'share'} className={mode === 'share' ? 'ca-on' : ''} onClick={() => setMode('share')}>
+                        Share of lines
+                    </button>
+                </div>
+                <ul className="ca-chart-legend" aria-label="Legend">
+                    {origins.map((o) => (
+                        <li key={o.origin} title={o.title}>
+                            <span className={`ca-swatch ca-auth-${o.origin}`} aria-hidden="true" />
+                            {o.label}
+                        </li>
+                    ))}
+                </ul>
+            </div>
             <div ref={(el) => { (ref as React.MutableRefObject<HTMLDivElement | null>).current = el; (host as React.MutableRefObject<HTMLDivElement | null>).current = el; }} className="ca-chart-plot" onPointerLeave={hide}>
                 {width && rows.length ? (
-                    <svg width={width} height={h} role="img" aria-label="Lines by origin per part">
-                        {[0, 0.5, 1].map((t) => (
-                            <g key={t}>
-                                <line className="ca-grid" x1={label + plot * t} x2={label + plot * t} y1={0} y2={rows.length * ROW} />
-                                <text className="ca-axis" x={label + plot * t} y={h - 6} textAnchor={t === 0 ? 'start' : t === 1 ? 'end' : 'middle'}>
-                                    {Math.round(t * 100)}%
-                                </text>
-                            </g>
-                        ))}
+                    <svg width={width} height={h} role="img" aria-label={mode === 'lines' ? 'AI-written lines per part' : 'Lines by origin per part'}>
+                        {mode === 'share'
+                            ? [0, 0.5, 1].map((t) => (
+                                  <g key={t}>
+                                      <line className="ca-grid" x1={label + plot * t} x2={label + plot * t} y1={0} y2={rows.length * ROW} />
+                                      <text className="ca-axis" x={label + plot * t} y={h - 6} textAnchor={t === 0 ? 'start' : t === 1 ? 'end' : 'middle'}>
+                                          {Math.round(t * 100)}%
+                                      </text>
+                                  </g>
+                              ))
+                            : null}
                         {rows.map((p, i) => {
                             const c = p.authorship!;
                             const t = total(c);
                             const y = i * ROW + (ROW - BAR) / 2;
+                            const scale = mode === 'lines' ? plot / peak : plot / t;
                             let x = label;
-                            const segs = AUTHORSHIP_ORIGINS.filter((o) => c[o.origin] > 0);
-                            const ai = Math.round(((c.ai + c.reviewed) / t) * 100);
+                            const segs = origins.filter((o) => c[o.origin] > 0);
+                            const ai = Math.round((aiOf(p) / t) * 100);
                             return (
                                 <g key={p.key}>
                                     <PartName p={p} y={i * ROW} width={label - 8} selected={selected} onSelect={onSelect} onDrill={onDrill} />
                                     {segs.map((o, j) => {
-                                        const w = (c[o.origin] / t) * plot;
+                                        const w = c[o.origin] * scale;
                                         const gap = j < segs.length - 1 ? 2 : 0;
-                                        const seg = { x, w: Math.max(0, w - gap) };
+                                        const seg = { x, w: Math.max(mode === 'lines' ? 2 : 0, w - gap) };
                                         x += w;
-                                        const last = j === segs.length - 1;
-                                        const tipText = { value: `${Math.round((c[o.origin] / t) * 100)}% ${o.label}`, label: p.name, lines: [`${fmt(c[o.origin])} of ${fmt(t)} lines`] };
-                                        return last ? (
-                                            <path key={o.origin} className={`ca-mark ca-fill-${o.origin}`} d={barPath(seg.x, y, seg.w, BAR)} tabIndex={0} onPointerMove={(e) => show(e, tipText)} onFocus={(e) => show(e as never, tipText)} onBlur={hide} onClick={() => onSelect(p.key)} />
+                                        const tipText = { value: `${fmt(c[o.origin])} ${o.label} lines`, label: p.name, lines: [`${Math.round((c[o.origin] / t) * 100)}% of its ${fmt(t)} lines`] };
+                                        const events = { tabIndex: 0, onPointerMove: (e: React.PointerEvent) => show(e, tipText), onFocus: (e: React.FocusEvent) => show(e as never, tipText), onBlur: hide, onClick: () => onSelect(p.key) };
+                                        return j === segs.length - 1 ? (
+                                            <path key={o.origin} className={`ca-mark ca-fill-${o.origin}`} d={barPath(seg.x, y, seg.w, BAR)} {...events} />
                                         ) : (
-                                            <rect key={o.origin} className={`ca-mark ca-fill-${o.origin}`} x={seg.x} y={y} width={seg.w} height={BAR} tabIndex={0} onPointerMove={(e) => show(e, tipText)} onFocus={(e) => show(e as never, tipText)} onBlur={hide} onClick={() => onSelect(p.key)} />
+                                            <rect key={o.origin} className={`ca-mark ca-fill-${o.origin}`} x={seg.x} y={y} width={seg.w} height={BAR} {...events} />
                                         );
                                     })}
-                                    <text className="ca-value" x={label + plot + 6} y={i * ROW + ROW / 2 + 4}>
-                                        {ai}%
+                                    <text className="ca-value" x={mode === 'lines' ? x + 6 : label + plot + 6} y={i * ROW + ROW / 2 + 4}>
+                                        {mode === 'lines' ? fmt(aiOf(p)) : `${ai > 0 || aiOf(p) === 0 ? ai : '<1'}%`}
                                     </text>
                                 </g>
                             );
                         })}
                     </svg>
                 ) : (
-                    <p className="ca-muted">No lines here.</p>
+                    <p className="ca-muted">{mode === 'lines' ? 'No AI-written lines found in these parts.' : 'No lines here.'}</p>
                 )}
+                {mode === 'lines' && rows.length && noAi ? (
+                    <p className="ca-muted ca-chart-note">
+                        {noAi} more part{noAi === 1 ? ' has' : 's have'} no AI-written lines.
+                    </p>
+                ) : null}
                 <Tooltip tip={tip} width={width} />
             </div>
         </ChartCard>
@@ -382,10 +411,26 @@ function HotspotChart({ parts, selected, onSelect, onDrill }: PartChartProps) {
     const pad = { l: 46, r: 16, t: 12, b: 30 };
     const maxX = Math.max(1, ...pts.map((p) => p.risk!.commits365));
     const maxY = Math.max(1, ...pts.map((p) => p.risk!.lines));
-    // Square-root scales: a few huge parts don't squash the rest into a corner.
-    const sx = (v: number) => pad.l + Math.sqrt(v / maxX) * (width - pad.l - pad.r);
-    const sy = (v: number) => H - pad.b - Math.sqrt(v / maxY) * (H - pad.t - pad.b);
-    const ticks = (max: number) => [0, max / 4, max].map((t) => Math.round(t));
+    // Log scales (of 1 + v): one huge part doesn't squash the rest into a corner.
+    const lg = (v: number) => Math.log10(1 + v);
+    const sx = (v: number) => pad.l + (lg(v) / lg(maxX)) * (width - pad.l - pad.r);
+    const sy = (v: number) => H - pad.b - (lg(v) / lg(maxY)) * (H - pad.t - pad.b);
+    const ticks = (max: number) => [0, 1, 10, 100, 1_000, 10_000, 100_000, 1_000_000].filter((t) => t <= max);
+    // Names for the top 3, skipped where one would cover another (the tooltip and table still name them).
+    const placed: Array<{ x0: number; x1: number; y: number }> = [];
+    const fits = (x: number, y: number, text: string, right: boolean) => {
+        const w = text.length * 6.3;
+        const box = { x0: right ? x - w : x, x1: right ? x : x + w, y };
+        if (placed.some((b) => Math.abs(b.y - box.y) < 13 && b.x0 < box.x1 && box.x0 < b.x1)) return false;
+        placed.push(box);
+        return true;
+    };
+    const labelAt = (p: ViewNode) => {
+        const cx = sx(p.risk!.commits365);
+        const right = cx > width * 0.7;
+        return { x: cx + (right ? -9 : 9), y: sy(p.risk!.lines) - 8, right, text: short(p.name, 18) };
+    };
+    const labelled = new Set(width ? hot.slice(0, 3).filter((p) => { const l = labelAt(p); return fits(l.x, l.y, l.text, l.right); }).map((p) => p.key) : []);
     const table = (
         <table>
             <thead>
@@ -407,7 +452,7 @@ function HotspotChart({ parts, selected, onSelect, onDrill }: PartChartProps) {
         </table>
     );
     return (
-        <ChartCard title="Hotspots: change × size" subtitle="Up and to the right: big code that changes often. The 5 hottest are coloured." table={table}>
+        <ChartCard title="Hotspots: change × size" subtitle="Up and to the right: big code that changes often. The 5 hottest are coloured; both axes are logarithmic." table={table}>
             <div ref={(el) => { (ref as React.MutableRefObject<HTMLDivElement | null>).current = el; (host as React.MutableRefObject<HTMLDivElement | null>).current = el; }} className="ca-chart-plot" onPointerLeave={hide}>
                 {width && pts.length ? (
                     <svg width={width} height={H} role="img" aria-label="Parts by changes in 12 months and lines">
@@ -443,9 +488,9 @@ function HotspotChart({ parts, selected, onSelect, onDrill }: PartChartProps) {
                                 <g key={p.key} className="ca-dot-g" tabIndex={0} onPointerMove={(e) => show(e, tipText)} onFocus={(e) => show(e as never, tipText)} onBlur={hide} onClick={() => onSelect(p.key)} onDoubleClick={() => p.hasChildren && onDrill(p.key)}>
                                     <circle cx={cx} cy={cy} r={12} className="ca-hit" />
                                     <circle cx={cx} cy={cy} r={k !== undefined ? 5 : 4} className={`ca-dot${k !== undefined ? ' ca-dot-hot' : ''}${selected === p.key ? ' ca-mark-on' : ''}`} />
-                                    {k !== undefined && k < 3 ? (
-                                        <text className="ca-value" x={cx + (cx > width * 0.7 ? -9 : 9)} y={cy - 8} textAnchor={cx > width * 0.7 ? 'end' : 'start'}>
-                                            {short(p.name, 18)}
+                                    {labelled.has(p.key) ? (
+                                        <text className="ca-value" x={labelAt(p).x} y={labelAt(p).y} textAnchor={labelAt(p).right ? 'end' : 'start'}>
+                                            {labelAt(p).text}
                                         </text>
                                     ) : null}
                                 </g>

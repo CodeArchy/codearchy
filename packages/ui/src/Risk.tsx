@@ -87,7 +87,7 @@ function AiRisk({ risk }: { risk: NodeRisk }) {
     return (
         <>
             <div className="ca-stats">
-                <StatTile label="unreviewed AI lines" value={fmt(risk.ai.unreviewedLines)} tone={risk.ai.unreviewedLines ? 'warning' : undefined} />
+                <StatTile label="unreviewed AI" value={fmt(risk.ai.unreviewedLines)} tone={risk.ai.unreviewedLines ? 'warning' : undefined} />
                 <StatTile label="AI share" value={`${Math.round(aiShare.value * 100)}%`} />
                 <StatTile label="untested" value={`${Math.round(untested * 100)}%`} />
             </div>
