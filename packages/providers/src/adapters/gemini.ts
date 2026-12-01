@@ -6,6 +6,7 @@
  */
 import { ProviderError } from '../errors.js';
 import { defaultFetch, joinUrl, parseArgs, parseJson, send, sendJson, sse, type Endpoint, type FetchLike } from '../http.js';
+import { modelKind } from '../modalities.js';
 import { guarded } from '../stream.js';
 import type { ChatEvent, ChatMessage, ChatRequest, ModelInfo, ProviderAdapter, SignalLike, StopReason, ToolCall } from '../types.js';
 
@@ -88,6 +89,8 @@ export function gemini(options: GeminiOptions = {}): ProviderAdapter {
                     const chat = methods.includes('generateContent');
                     const embeds = methods.includes('embedContent');
                     if (!chat && !embeds) continue;
+                    // generateContent also serves image, speech and live-audio models.
+                    if (!embeds && modelKind(m.name) !== 'text') continue;
                     out.push({
                         id: m.name.replace(/^models\//, ''),
                         label: m.displayName ?? m.name,
