@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **AI model lists show only text models.** OpenAI, Gemini, OpenRouter, Groq and Mistral list every model they serve, so the model picker offered image, video, speech, transcription and moderation models (`gpt-image-1`, `sora-2`, `whisper-1`, `gemini-2.5-flash-preview-tts`…) that can't chat, summarise or plan. Those are gone, and automatic model choice can no longer land on one. OpenAI's embedding models are now recognised as such, so they leave the chat list too.
 - **Map and Navigator:** a folder holding a single code file is folded into its parent. If that file's name matched a file already there, you saw two identical names (`__init__.py` twice in a Python package with an `i18n/__init__.py`). The folded one now shows its folder, `i18n/__init__.py`. Names that don't clash stay as they were.
 
 ## [CLI 0.1.3] - 2026-11-27

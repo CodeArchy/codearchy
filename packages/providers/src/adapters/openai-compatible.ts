@@ -5,6 +5,7 @@
  */
 import { ProviderError } from '../errors.js';
 import { defaultFetch, joinUrl, parseArgs, parseJson, send, sendJson, sse, type Endpoint, type FetchLike } from '../http.js';
+import { modelKind, type ModelKind } from '../modalities.js';
 import { guarded } from '../stream.js';
 import type {
     ChatEvent,
@@ -46,8 +47,15 @@ interface ModelEntry {
     max_context_length?: number; // Mistral
     top_provider?: { max_completion_tokens?: number | null }; // OpenRouter
     supported_parameters?: string[]; // OpenRouter
-    capabilities?: { function_calling?: boolean; vision?: boolean }; // Mistral
-    architecture?: { input_modalities?: string[] }; // OpenRouter
+    capabilities?: { completion_chat?: boolean; function_calling?: boolean; vision?: boolean }; // Mistral
+    architecture?: { input_modalities?: string[]; output_modalities?: string[] }; // OpenRouter
+}
+
+/** Text models and embedding models: image, audio, video and moderation models can't do any role. */
+function usable(m: ModelEntry): ModelKind | undefined {
+    const kind = modelKind(m.id, m.architecture?.output_modalities);
+    if (kind === 'other' || (kind === 'text' && m.capabilities?.completion_chat === false)) return undefined;
+    return kind;
 }
 
 interface Chunk {
@@ -79,7 +87,7 @@ export function openAICompatible(options: OpenAICompatibleOptions): ProviderAdap
 
     async function models(signal?: SignalLike): Promise<ModelEntry[]> {
         const res = await sendJson<{ data?: ModelEntry[] }>(endpoint, url('/models'), { headers: headers(), signal });
-        return res.data ?? [];
+        return (res.data ?? []).filter((m) => usable(m));
     }
 
     return {
@@ -106,6 +114,7 @@ export function openAICompatible(options: OpenAICompatibleOptions): ProviderAdap
         async listModels(signal) {
             return (await models(signal)).map((m): ModelInfo => {
                 const params = m.supported_parameters;
+                const embeds = usable(m) === 'embedding';
                 return {
                     id: m.id,
                     label: m.name ?? m.id,
@@ -118,6 +127,7 @@ export function openAICompatible(options: OpenAICompatibleOptions): ProviderAdap
                         vision: m.architecture?.input_modalities
                             ? m.architecture.input_modalities.includes('image')
                             : m.capabilities?.vision,
+                        ...(embeds ? { embeddings: true } : {}),
                     },
                     locality: kind === 'local' ? 'on-device' : 'cloud',
                 };

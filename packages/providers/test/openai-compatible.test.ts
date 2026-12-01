@@ -158,6 +158,64 @@ describe('openai-compatible', () => {
         ]);
     });
 
+    it('lists only text models: image, video, speech, transcription and moderation models are left out', async () => {
+        const ids = [
+            'gpt-5',
+            'o4-mini',
+            'llama-3.2-90b-vision-preview',
+            'dall-e-3',
+            'gpt-image-1',
+            'sora-2',
+            'tts-1-hd',
+            'gpt-4o-mini-tts',
+            'whisper-1',
+            'gpt-4o-transcribe',
+            'gpt-realtime',
+            'gpt-4o-audio-preview',
+            'omni-moderation-latest',
+            'meta-llama/llama-guard-4-12b',
+            'text-embedding-3-small',
+        ];
+        const { fetch } = mockFetch(() => ({ json: { data: ids.map((id) => ({ id })) } }));
+        const adapter = openai({ apiKey: KEY, fetch });
+        const models = await adapter.listModels();
+        expect(models.map((m) => [m.id, m.supports.embeddings])).toEqual([
+            ['gpt-5', undefined],
+            ['o4-mini', undefined],
+            ['llama-3.2-90b-vision-preview', undefined],
+            ['text-embedding-3-small', true],
+        ]);
+        expect(await adapter.detect()).toEqual({ state: 'ready', detail: '4 models' });
+    });
+
+    it("trusts the service's own word on outputs (OpenRouter) and chat support (Mistral)", async () => {
+        const { fetch } = mockFetch((url) =>
+            url.includes('openrouter')
+                ? {
+                      json: {
+                          data: [
+                              { id: 'vendor/thinker', architecture: { input_modalities: ['text', 'image', 'audio'], output_modalities: ['text'] } },
+                              { id: 'vendor/painter', architecture: { input_modalities: ['text'], output_modalities: ['image', 'text'] } },
+                          ],
+                      },
+                  }
+                : {
+                      json: {
+                          data: [
+                              { id: 'mistral-large-latest', capabilities: { completion_chat: true } },
+                              { id: 'mistral-embed', capabilities: { completion_chat: false } },
+                              { id: 'some-reader-latest', capabilities: { completion_chat: false } },
+                          ],
+                      },
+                  },
+        );
+        expect((await openrouter({ apiKey: KEY, fetch }).listModels()).map((m) => m.id)).toEqual(['vendor/thinker']);
+        expect((await mistral({ apiKey: KEY, fetch }).listModels()).map((m) => [m.id, m.supports.embeddings])).toEqual([
+            ['mistral-large-latest', undefined],
+            ['mistral-embed', true],
+        ]);
+    });
+
     it('asks for JSON output in the OpenAI form, and leaves stream_options out for Mistral', async () => {
         const { fetch, requests } = mockFetch(() => ({ chunks: [sseOf([delta({ content: '{}' }, 'stop')], true)] }));
         await collect(
