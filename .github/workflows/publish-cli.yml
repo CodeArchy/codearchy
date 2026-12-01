@@ -40,8 +40,19 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # The whole CI on Linux, macOS and Windows (PRs run it on Linux only).
+  # Nothing is published unless it passes.
+  full-check:
+    name: Full check
+    permissions:
+      contents: read
+    uses: ./.github/workflows/ci.yml
+    with:
+      full: true
+
   publish:
     name: Build, smoke-test and publish
+    needs: full-check
     runs-on: ubuntu-latest
     environment: npm
     permissions:
