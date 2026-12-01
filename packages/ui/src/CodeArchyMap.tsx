@@ -31,6 +31,7 @@ import type { EngineClient, HostActions, SearchResult } from './client.js';
 import { LayoutEngine, type Layout } from './layout.js';
 import { MapCanvas, type FocusRequest } from './MapCanvas.js';
 import { Insights } from './Insights.js';
+import { ViewSwitcher } from './ViewSwitcher.js';
 import { buildMapModel, DEFAULT_EDGE_LIMIT, flowRoles, keyOfExternal, LENSES, revealPlan, RISK_LENS, visibleEdges, type LensId } from './model.js';
 import { Matrix } from './Matrix.js';
 import { ArchitectureView } from './Architecture.js';
@@ -78,12 +79,12 @@ const MODE_LABEL: Record<Mode, string> = { architecture: 'Architecture', map: 'M
 const PAGE_MODES = new Set<Mode>(['architecture', 'insights', 'flows', 'tours']);
 const MODE_ICON: Record<Mode, IconName> = { map: 'map', architecture: 'layers', matrix: 'grid', insights: 'chart', flows: 'flow', tours: 'compass' };
 const MODE_TITLE: Record<Mode, string> = {
-    map: 'The Map: parts and their dependencies',
+    map: 'Parts and how they depend on each other',
     architecture: 'The system at a glance, in layers',
-    matrix: 'Dependency matrix of what the Map shows',
-    insights: 'Charts: authorship, ownership, risk and hotspots',
-    flows: 'Entrypoints, traced call by call',
-    tours: 'Guided tours of the codebase',
+    matrix: 'Who depends on whom, as a grid; cycles stand out',
+    insights: 'Charts: who wrote it, owners, risk, hotspots',
+    flows: 'What happens when a request or command comes in',
+    tours: 'Guided, narrated walks through the code',
 };
 
 export function CodeArchyMap(props: CodeArchyMapProps) {
@@ -497,13 +498,29 @@ export function CodeArchyMap(props: CodeArchyMapProps) {
         [view, reveal, toggleExpand, host]
     );
 
+    const availableModes = (['map', 'architecture', 'matrix', 'insights', 'flows', 'tours'] as const).filter((m) =>
+        m === 'architecture' ? !!client.architecture : m === 'flows' ? !!client.flows : m === 'tours' ? !!client.tours : true
+    );
+    const switchMode = (m: Mode) => {
+        if (m === 'tours') setPlaying(undefined);
+        setMode(m);
+    };
+
     const onKeyDown = (e: KeyboardEvent) => {
         if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
             e.preventDefault();
             return setSearching(true);
         }
         const target = e.target as HTMLElement;
-        if (target.closest('input, textarea, .ca-navigator')) return;
+        if (target.closest('input, textarea, select, [contenteditable="true"], .ca-navigator, .ca-view-menu')) return;
+        // 1–6: switch views (the order of the view menu).
+        if (/^[1-9]$/.test(e.key) && !e.metaKey && !e.ctrlKey && !e.altKey) {
+            const m = availableModes[Number(e.key) - 1];
+            if (m) {
+                e.preventDefault();
+                return switchMode(m);
+            }
+        }
         if (PAGE_MODES.has(mode)) return e.key === 'Escape' ? setSelection(undefined) : undefined;
         const key = selection?.kind === 'node' ? selection.key : undefined;
         if (e.key === 'Backspace') return up();
@@ -537,26 +554,11 @@ export function CodeArchyMap(props: CodeArchyMapProps) {
                 </button>
                 {view ? <Breadcrumb items={view.breadcrumb} onGo={drill} /> : <span />}
                 <span className="ca-toolbar-gap" />
-                <div className="ca-segmented" role="group" aria-label="View mode">
-                    {(['map', 'architecture', 'matrix', 'insights', 'flows', 'tours'] as const)
-                        .filter((m) => (m === 'architecture' ? !!client.architecture : m === 'flows' ? !!client.flows : m === 'tours' ? !!client.tours : true))
-                        .map((m) => (
-                            <button
-                                key={m}
-                                type="button"
-                                aria-pressed={mode === m}
-                                className={mode === m ? 'ca-on' : ''}
-                                title={MODE_TITLE[m]}
-                                onClick={() => {
-                                    if (m === 'tours') setPlaying(undefined);
-                                    setMode(m);
-                                }}
-                            >
-                                <Icon name={MODE_ICON[m]} size={14} />
-                                <span className="ca-mode-label">{MODE_LABEL[m]}</span>
-                            </button>
-                        ))}
-                </div>
+                <ViewSwitcher<Mode>
+                    value={mode}
+                    options={availableModes.map((m) => ({ id: m, label: MODE_LABEL[m], icon: MODE_ICON[m], description: MODE_TITLE[m] }))}
+                    onChange={switchMode}
+                />
                 <label className="ca-lens" hidden={PAGE_MODES.has(mode)}>
                     Lens{' '}
                     <select value={lens} onChange={(e) => setLens(e.target.value as LensId)} title={LENSES.find((l) => l.id === lens)?.description}>

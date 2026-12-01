@@ -19,6 +19,13 @@ import { GOLDEN_POLYGLOT } from '@codearchy/conformance';
 import { zipSync } from 'fflate';
 import { serve } from '../scripts/serve.mjs';
 
+/** Switches the view through the view menu (the toolbar names the current view; the menu lists them all). */
+async function viewTo(page, name) {
+    await page.click('.ca-view-switch');
+    await page.getByRole('menuitemradio', { name: new RegExp(`^${name}\\b`) }).click();
+    await page.locator('.ca-view-switch', { hasText: name }).waitFor();
+}
+
 const dist = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'dist');
 // The fixture as a GitHub-style zip (everything under one top folder, which the engine strips).
 const fixture = JSON.parse(fs.readFileSync(path.join(dist, 'fixture.json'), 'utf8'));
@@ -137,11 +144,11 @@ for (const name of wanted) {
         await page.locator('.ca-search li', { hasText: 'esm.ts' }).first().waitFor();
         await page.keyboard.press('Enter');
         await mapNode('mod:web/src/index.ts').waitFor();
-        await page.click('.ca-segmented button:has-text("Matrix")');
+        await viewTo(page, 'Matrix');
         await page.locator('.ca-matrix-cell').first().click();
         await page.locator('.ca-inspector', { hasText: 'Dependency' }).waitFor();
         // Flows: the entrypoints (the fixture's Go main), its trace in swimlanes, a step in the Inspector, back to the Map.
-        await page.click('.ca-segmented button:has-text("Flows")');
+        await viewTo(page, 'Flows');
         await page.locator('.ca-flow-item', { hasText: 'main' }).first().click();
         await page.locator('.ca-flow-head h2', { hasText: 'main' }).waitFor();
         await page.locator('.ca-lane-head').first().waitFor();
@@ -150,13 +157,13 @@ for (const name of wanted) {
         await page.getByRole('button', { name: 'Show on map' }).click();
         await mapNode('mod:go/cmd/server/main.go').waitFor();
         // Architecture: the system in layers, from the index and flows; a part opens on the map.
-        await page.click('.ca-segmented button:has-text("Architecture")');
+        await viewTo(page, 'Architecture');
         await page.locator('.ca-arch-head h2').waitFor();
         assert.ok((await page.locator('.ca-arch-part').count()) >= 4, 'main parts drawn');
         const firstPart = page.locator('.ca-arch-part').first();
         const partName = await firstPart.getAttribute('aria-label');
         await firstPart.dblclick();
-        await page.locator('.ca-segmented button[aria-pressed="true"]', { hasText: 'Map' }).waitFor();
+        await page.locator('.ca-view-switch', { hasText: 'Map' }).waitFor();
         assert.ok(partName, 'parts are labelled for screen readers');
         // Panels resize from their edges (keyboard too), and hide from the toolbar.
         const navEdge = page.getByRole('separator', { name: 'Navigator width' });
@@ -170,7 +177,7 @@ for (const name of wanted) {
         await page.getByRole('button', { name: 'Show the side panel' }).click();
         await page.locator('.ca-side').waitFor();
         // Tours: Start Here plays over the canvas and follows its steps into Flows; "Add to tour" builds a draft.
-        await page.click('.ca-segmented button:has-text("Tours")');
+        await viewTo(page, 'Tours');
         const startHere = page.locator('.ca-tour-card', { hasText: 'Start here' });
         await startHere.getByRole('button', { name: /^(Start|Resume|Replay)$/ }).click();
         const player = page.locator('.ca-tour-player');
@@ -180,30 +187,30 @@ for (const name of wanted) {
         await page.locator('.ca-flow-head h2', { hasText: 'main' }).waitFor(); // the step switched the canvas to Flows
         await player.getByRole('button', { name: 'Close the tour' }).click();
         // Walking a flow stays on its sequence, with each call highlighted in turn.
-        await page.click('.ca-segmented button:has-text("Tours")');
+        await viewTo(page, 'Tours');
         await page.locator('.ca-tour-flow', { hasText: 'main' }).first().getByRole('button', { name: 'Walk through' }).click();
         await player.locator('.ca-tour-player-title', { hasText: 'Walk through main' }).waitFor();
         await page.locator('.ca-flow-head h2', { hasText: 'main' }).waitFor();
         await player.getByRole('button', { name: 'Next' }).click();
         await page.locator('.ca-step.ca-on').first().waitFor();
         await player.getByRole('button', { name: 'Close the tour' }).click();
-        await page.click('.ca-segmented button:has-text("Map")');
+        await viewTo(page, 'Map');
         await mapNode('pkg:rust').click();
         await page.locator('.ca-inspector[data-key="pkg:rust"]').getByRole('button', { name: 'Add to tour' }).click();
         const add = page.getByRole('dialog', { name: 'Add to tour' });
         await add.getByLabel('Tour title').fill('Rust core');
         await add.getByLabel(/What should a newcomer notice/).fill('The Rust package holds the engine.');
         await add.getByRole('button', { name: 'Add step' }).click();
-        await page.click('.ca-segmented button:has-text("Tours")');
+        await viewTo(page, 'Tours');
         const draftCard = page.locator('.ca-tour-card', { hasText: 'Rust core' });
         await draftCard.getByRole('button', { name: 'Play' }).click();
         await player.locator('h3', { hasText: 'rusty-core' }).waitFor();
         await page.locator('.ca-inspector[data-key="pkg:rust"]').waitFor();
         await player.getByRole('button', { name: 'Close the tour' }).click();
-        await page.click('.ca-segmented button:has-text("Tours")');
+        await viewTo(page, 'Tours');
         await draftCard.getByRole('button', { name: 'Discard' }).click();
         await draftCard.waitFor({ state: 'detached' });
-        await page.click('.ca-segmented button:has-text("Map")');
+        await viewTo(page, 'Map');
         await page.selectOption('.ca-lens select', 'dependencies');
         await page.click('#tab-tree');
 
@@ -317,7 +324,7 @@ for (const name of wanted) {
         await chat.locator('.ca-cite', { hasText: 'rusty-core' }).click();
         await page.locator('.react-flow__node[data-id="pkg:rust"] .ca-node.ca-selected').waitFor();
         // Architecture, designed by the (demo) architect model: named subsystems over the real code.
-        await page.click('.ca-segmented button:has-text("Architecture")');
+        await viewTo(page, 'Architecture');
         await page.getByRole('button', { name: 'Design with AI' }).click();
         await page.locator('.ca-arch-kicker', { hasText: 'by scripted' }).waitFor();
         const core = page.locator('.ca-arch-type-subsystem').first();
@@ -326,7 +333,7 @@ for (const name of wanted) {
         await details.locator('h3', { hasText: 'Core Platform' }).waitFor();
         assert.ok((await details.locator('.ca-arch-parts .ca-pill').count()) >= 1, 'the code it consists of');
         await details.locator('.ca-arch-parts .ca-pill').first().click();
-        await page.locator('.ca-segmented button[aria-pressed="true"]', { hasText: 'Map' }).waitFor();
+        await page.locator('.ca-view-switch', { hasText: 'Map' }).waitFor();
         // Settings: a key turns the cloud provider ready (the field never shows it); local only blocks it.
         await page.getByRole('button', { name: 'AI', exact: true }).click();
         const settings = page.getByRole('dialog', { name: 'AI settings' });
