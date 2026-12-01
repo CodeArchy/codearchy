@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Authorship: a tool company's own people no longer count as the tool.** A co-author on a tool vendor's email domain was credited to that tool even when it was a person: `Jane <jane@cline.bot>` counted as Cline, and the same for `cursor.com`, `all-hands.dev`, `codeium.com` and the other vendor domains. Now the domain counts only when the co-author line also names the tool (`Cline Agent <agent@cline.bot>`) or uses a no-reply address (`noreply@anthropic.com`). In the 62-repository AI-authorship study this removed 185 commits in cline/cline and 3 in BerriAI/litellm, and changed nothing else. It applies to the Authorship and AI risk lenses, `codearchy authorship report`, `codearchy risk`, `serve` and `mcp`.
+
 ## [2.2.0] - 2026-12-01
 
 ### Added

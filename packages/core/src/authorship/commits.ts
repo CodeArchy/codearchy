@@ -83,15 +83,21 @@ function hasWord(name: string, word: string): boolean {
     return false;
 }
 
+/** A no-reply address: a tool's, never a person's own. */
+const isNoReply = (local: string) => /^(no-?reply|do-?not-?reply)$/.test(local);
+
 function agentOf(p: { name: string; email: string }): Agent | undefined {
     const domain = p.email.slice(p.email.lastIndexOf('@') + 1);
+    const local = p.email.slice(0, p.email.lastIndexOf('@'));
     // A vendor domain is stronger evidence than a tool name: Aider writes model
     // names into its co-author line, and Gemini models appear in many tools.
+    // But the vendor's own people use that domain too ("Jane <jane@cursor.com>"),
+    // so the domain counts only with the tool's name or a no-reply address.
     for (const a of AGENTS) {
         const byDomain = !!a.domains?.some((d) => domain === d || domain.endsWith(`.${d}`));
         if (!byDomain) continue;
-        const byName = a.names.some((n) => hasWord(p.name, n) || hasWord(p.email.split('@')[0] ?? '', n));
-        if (byName || !a.ambiguous) return a;
+        const byName = a.names.some((n) => hasWord(p.name, n) || hasWord(local, n));
+        if (byName || isNoReply(local)) return a;
     }
     for (const a of AGENTS) {
         const byName = a.names.some((n) => hasWord(p.name, n) || hasWord(p.email.split('@')[0] ?? '', n));

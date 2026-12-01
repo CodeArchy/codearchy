@@ -25,6 +25,19 @@ describe('classifyCommit', () => {
         assert.strictEqual(commit('feat: authorship\n\n| Tool markers | "🤖 Generated with [Claude Code]", Aider\'s `aider:` prefix |'), undefined);
     });
 
+    test("a tool vendor's own people are not the tool", () => {
+        // Staff co-authoring with their work address (seen in cline/cline and BerriAI/litellm).
+        assert.strictEqual(commit('feat\n\nCo-authored-by: Jane Doe <jane@cline.bot>'), undefined);
+        assert.strictEqual(commit('feat\n\nCo-authored-by: Jane Doe <jane@cursor.com>'), undefined);
+        assert.strictEqual(commit('feat\n\nCo-authored-by: Jane Doe <jane@all-hands.dev>'), undefined);
+        assert.strictEqual(commit('feat\n\nCo-authored-by: Jane Doe <jane@codeium.com>'), undefined);
+        // The tools themselves still count: by name, or by a no-reply address on the vendor's domain.
+        assert.strictEqual(commit('feat\n\nCo-authored-by: Cline Agent <agent@cline.bot>'), 'cline');
+        assert.strictEqual(commit('feat\n\nCo-authored-by: openhands <openhands@all-hands.dev>'), 'openhands');
+        assert.strictEqual(commit('feat\n\nCo-authored-by: Opus <noreply@anthropic.com>'), 'claude-code');
+        assert.strictEqual(commit('feat\n\nCo-authored-by: Jane Doe <jane@cursor.com>\nCo-authored-by: Claude <noreply@anthropic.com>'), 'claude-code');
+    });
+
     test('vendor domains beat a model name in a co-author trailer', () => {
         assert.strictEqual(commit('feat\n\nCo-authored-by: aider (vertex_ai/gemini-2.5-pro) <aider@aider.chat>'), 'aider');
         assert.strictEqual(commit('feat\n\nCo-authored-by: Gemini <gemini-code-assist@users.noreply.github.com>'), 'gemini-cli');
