@@ -18,10 +18,34 @@ The results are totals and tool names only. CodeArchy never names a person.
 |---|---|---|
 | Agent session logs (Claude Code, Codex, Aider) | verified | Opt-in, below |
 | Authorship notes in git (`refs/notes/codearchy-authorship`) | as recorded | Notes written by you or a teammate |
-| Commit metadata: `Co-authored-by:` an AI tool, coding-agent bot commits, tool markers | declared (whole commit) | Nothing: works on any git repository |
+| Commit metadata: `Co-authored-by:` an AI tool, `Assisted-by:`/`Made-with:` trailers, coding-agent bot commits, tool markers, session links ([what counts](#what-counts-in-commit-metadata)) | declared (whole commit) | Nothing: works on any git repository |
 | Editor capture in VS Code (large insertions that aren't pastes) | inferred | On by default in VS Code |
 
 Where sources overlap, the more precise one wins. Your own **Mark as reviewed** and **Correct** always win.
+
+### What counts in commit metadata
+
+A commit counts as AI-written when git records one of these:
+
+- **A co-author line naming the tool:** by its account (`Copilot <…+Copilot@users.noreply.github.com>`), its no-reply
+  address (`Claude <noreply@anthropic.com>`), or its name with the vendor's domain or a bot account. Coding agents:
+  Claude Code, GitHub Copilot, Cursor, OpenAI Codex, Gemini, Aider, Devin, Jules, Windsurf, OpenHands, Amazon Q, Cline,
+  Mastra Code, OpenCode, Amp, Continue, Factory, Open SWE. AI code reviewers whose suggestions you accepted: CodeRabbit,
+  Greptile, cubic, Ellipsis, Codeflash.
+- **A coding agent as the author:** `copilot-swe-agent[bot]`, `devin-ai-integration[bot]`, `factory[bot]`, …
+- **A declaration trailer:** `Assisted-by:` (the Linux kernel's convention: `Assisted-by: codex:gpt-5.5`), `Made-with: Cursor`,
+  or `AI-assisted:`. A value that names a model or an agent but no tool we know counts as "an AI tool"; a person's name doesn't count.
+- **A marker the tool adds:** "Generated with Claude Code", Aider's `aider:` prefix, "Made by [Open SWE]".
+- **A link to an agent's session:** `claude.ai/code/session_…`, `chatgpt.com/codex/tasks/…`, Amp threads, OpenCode, Devin and Jules sessions.
+
+So that people are never counted as tools: names that are also people's names (Claude, Devin, Jules) need the vendor's
+domain or a bot account; names that are common words (Amp, Continue, Factory) must be the whole account name; and a
+co-author on a tool vendor's domain counts only if it names the tool or uses a no-reply address, so the vendor's own staff
+aren't counted as their product.
+
+Nothing is guessed from code style or from prose ("I used Codex for this" in a commit message doesn't count), so this is a
+lower bound. If your agent leaves a trace CodeArchy doesn't recognise, [open an issue](https://github.com/CodeArchy/codearchy/issues)
+with an example commit.
 
 ## Agent session logs (opt-in)
 
