@@ -39,7 +39,7 @@ describe('classifyCommit', () => {
     });
 
     test('Assisted-by and Made-with trailers', () => {
-        // Node.js and the Linux kernel: `Assisted-by: AGENT:MODEL`.
+        // The Linux kernel's `Assisted-by: AGENT:MODEL`, also used in Node.js and llama.cpp.
         assert.strictEqual(commit('fix\n\nAssisted-by: codex:gpt-5.5\nSigned-off-by: Ada <ada@example.com>'), 'codex');
         assert.strictEqual(commit('fix\n\nAssisted-by: Claude (Opus 4.5 Medium)'), 'claude-code');
         assert.strictEqual(commit('fix\n\nAssisted-by: opencode:opus 4.5'), 'opencode');

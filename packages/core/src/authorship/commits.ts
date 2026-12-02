@@ -4,7 +4,7 @@
  *
  *   - `Co-authored-by:` trailers naming an AI tool (by its account or email),
  *   - bot authors of coding agents (`…[bot]` accounts),
- *   - `Assisted-by:` and `Made-with:` trailers (Node.js and the Linux kernel ask for `Assisted-by: AGENT:MODEL`),
+ *   - `Assisted-by:` and `Made-with:` trailers (the Linux kernel asks for `Assisted-by: AGENT:MODEL`; Node.js and llama.cpp contributors use it too),
  *   - links to an agent's session (`claude.ai/code/session_…`, `chatgpt.com/codex/tasks/…`, `ampcode.com/threads/…`),
  *   - tool-added message markers ("Generated with Claude Code", Aider's `aider:` prefix).
  *

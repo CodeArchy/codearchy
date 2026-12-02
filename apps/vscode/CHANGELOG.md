@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - **Authorship recognises more of what AI tools leave in git.** Checked by hand against 62 open-source repositories:
-  - `Assisted-by:` trailers, the convention Node.js and the Linux kernel ask for (`Assisted-by: codex:gpt-5.5`, `Assisted-by: Claude (Opus 4.5)`), and `Made-with: Cursor`. A value that names no tool we know but names a model or an agent counts as "an AI tool". A person's name doesn't count.
+  - `Assisted-by:` trailers, the convention the Linux kernel asks for and Node.js and llama.cpp contributors use (`Assisted-by: codex:gpt-5.5`, `Assisted-by: Claude (Opus 4.5)`), and `Made-with: Cursor`. A value that names no tool we know but names a model or an agent counts as "an AI tool". A person's name doesn't count.
   - Links to an agent's session in the message: Claude Code (`claude.ai/code/session_…`), Codex tasks, Amp threads, OpenCode, Devin and Jules sessions.
   - `AI-assisted:` trailers (rust-lang/rust), unless they say no.
   - More coding agents: Mastra Code, Amp, OpenCode, Continue, Factory and Open SWE, by their own addresses or bot accounts. Names that are common words (Factory, Amp, Continue) must be the whole account name, so a project's own `ai-sdk-factory[bot]` isn't Factory.
