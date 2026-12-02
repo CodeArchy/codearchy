@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.2.1] - 2026-12-02
+
+AI authorship counts more accurately. Authorship numbers (the Authorship and AI risk lenses, Insights, branch reports) are
+worked out again from git the next time a codebase is analysed, so yours may change: higher where your project uses
+`Assisted-by:` trailers or one of the newly recognised agents, lower where a tool company's own people were counted as the tool.
+
 ### Added
 
 - **Authorship recognises more of what AI tools leave in git.** Checked by hand against 62 open-source repositories:
@@ -19,6 +25,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - **Authorship: a tool company's own people no longer count as the tool.** A co-author on a tool vendor's email domain was credited to that tool even when it was a person: `Jane <jane@cline.bot>` counted as Cline, and the same for `cursor.com`, `all-hands.dev`, `codeium.com` and the other vendor domains. Now the domain counts only when the co-author line also names the tool (`Cline Agent <agent@cline.bot>`) or uses a no-reply address (`noreply@anthropic.com`). In the 62-repository AI-authorship study this removed 185 commits in cline/cline and 3 in BerriAI/litellm, and changed nothing else. It applies to the Authorship and AI risk lenses, `codearchy authorship report`, `codearchy risk`, `serve` and `mcp`.
+
+### CLI (`npx codearchy`) 0.2.1
+
+- The same authorship changes in `codearchy authorship report`, `codearchy risk`, `codearchy serve` (the web app's Authorship and risk lenses) and `codearchy mcp` (`find_risks`).
 
 ## [2.2.0] - 2026-12-01
 
