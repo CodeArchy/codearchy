@@ -25,6 +25,65 @@ describe('classifyCommit', () => {
         assert.strictEqual(commit('feat: authorship\n\n| Tool markers | "🤖 Generated with [Claude Code]", Aider\'s `aider:` prefix |'), undefined);
     });
 
+    test("a tool vendor's own people are not the tool", () => {
+        // Staff co-authoring with their work address (seen in cline/cline and BerriAI/litellm).
+        assert.strictEqual(commit('feat\n\nCo-authored-by: Jane Doe <jane@cline.bot>'), undefined);
+        assert.strictEqual(commit('feat\n\nCo-authored-by: Jane Doe <jane@cursor.com>'), undefined);
+        assert.strictEqual(commit('feat\n\nCo-authored-by: Jane Doe <jane@all-hands.dev>'), undefined);
+        assert.strictEqual(commit('feat\n\nCo-authored-by: Jane Doe <jane@codeium.com>'), undefined);
+        // The tools themselves still count: by name, or by a no-reply address on the vendor's domain.
+        assert.strictEqual(commit('feat\n\nCo-authored-by: Cline Agent <agent@cline.bot>'), 'cline');
+        assert.strictEqual(commit('feat\n\nCo-authored-by: openhands <openhands@all-hands.dev>'), 'openhands');
+        assert.strictEqual(commit('feat\n\nCo-authored-by: Opus <noreply@anthropic.com>'), 'claude-code');
+        assert.strictEqual(commit('feat\n\nCo-authored-by: Jane Doe <jane@cursor.com>\nCo-authored-by: Claude <noreply@anthropic.com>'), 'claude-code');
+    });
+
+    test('Assisted-by and Made-with trailers', () => {
+        // The Linux kernel's `Assisted-by: AGENT:MODEL`, also used in Node.js and llama.cpp.
+        assert.strictEqual(commit('fix\n\nAssisted-by: codex:gpt-5.5\nSigned-off-by: Ada <ada@example.com>'), 'codex');
+        assert.strictEqual(commit('fix\n\nAssisted-by: Claude (Opus 4.5 Medium)'), 'claude-code');
+        assert.strictEqual(commit('fix\n\nAssisted-by: opencode:opus 4.5'), 'opencode');
+        assert.strictEqual(commit('fix\n\nAssisted-by: llama.cpp:local pi'), 'pi');
+        assert.strictEqual(commit('fix\n\nAssisted-by: openai:gpt-5.5'), 'unknown-ai');
+        assert.strictEqual(commit('fix\n\nAssisted-by: a closed-source coding agent'), 'unknown-ai');
+        assert.strictEqual(commit('fix\n\nMade-with: Cursor'), 'cursor');
+        assert.strictEqual(commit('fix\n\nAI-assisted: OpenAI Codex was used to identify and apply this change.'), 'codex');
+        assert.strictEqual(commit('fix\n\nAI-assisted: yes'), 'unknown-ai');
+        assert.strictEqual(commit('fix\n\nAI-assisted: no'), undefined);
+        assert.strictEqual(commit('fix(x): y\n\nMade by [Open SWE](https://github.com/langchain-ai/open-swe)'), 'open-swe');
+        assert.strictEqual(commit('perf: x', 'codeflash-ai[bot]', '148906541+codeflash-ai[bot]@users.noreply.github.com'), 'codeflash');
+        // A person who helped is not an AI.
+        assert.strictEqual(commit('fix\n\nAssisted-by: Kai Smith <kai@example.com>'), undefined);
+        assert.strictEqual(commit('docs: explain the Assisted-by: trailer'), undefined); // not a line of its own
+    });
+
+    test('links to an agent session', () => {
+        assert.strictEqual(commit('feat\n\nhttps://claude.ai/code/session_01QWi3udq2LX4GFqJEDaqFFU'), 'claude-code');
+        assert.strictEqual(commit('docs\n\nhttps://chatgpt.com/codex/tasks/task_b_68b5534e4ed88320b9e6b9acf2e96fc2'), 'codex');
+        assert.strictEqual(commit('docs\n\nAmp-Thread-ID: https://ampcode.com/threads/T-01a15ec0'), 'amp');
+        assert.strictEqual(commit('docs: link to https://chatgpt.com/codex for setup'), undefined); // the product page isn't a session
+    });
+
+    test('more coding agents and AI reviewers', () => {
+        assert.strictEqual(commit('feat\n\nCo-authored-by: Mastra Code (anthropic/claude-opus-5) <noreply@mastra.ai>'), 'mastra-code');
+        assert.strictEqual(commit('feat\n\nCo-authored-by: Mastra Code (openai/gpt-5.3-codex) <noreply@mastra.ai>'), 'mastra-code');
+        assert.strictEqual(commit('feat\n\nCo-authored-by: mastracode <123+mastracode@users.noreply.github.com>'), 'mastra-code');
+        assert.strictEqual(commit('feat\n\nCo-authored-by: Amp <amp@ampcode.com>'), 'amp');
+        assert.strictEqual(commit('feat\n\nCo-authored-by: OpenCode (gpt-5.6-sol) <noreply@opencode.ai>'), 'opencode');
+        assert.strictEqual(commit('feat\n\nCo-Authored-By: Continue <noreply@continue.dev>'), 'continue');
+        assert.strictEqual(commit('feat\n\nCo-authored-by: factory[bot] <factory[bot]@users.noreply.github.com>'), 'factory');
+        assert.strictEqual(commit('fix\n\nCo-authored-by: coderabbitai[bot] <136622811+coderabbitai[bot]@users.noreply.github.com>'), 'coderabbit');
+        assert.strictEqual(commit('fix\n\nCo-authored-by: greptile-apps[bot] <165735046+greptile-apps[bot]@users.noreply.github.com>'), 'greptile');
+        // Their people, and words people use, are not the tool.
+        assert.strictEqual(commit('feat\n\nCo-authored-by: Abhi <abhi@mastra.ai>'), undefined);
+        assert.strictEqual(commit('feat\n\nCo-authored-by: Amp Smith <amp.smith@acme.com>'), undefined);
+        assert.strictEqual(commit('feat\n\nCo-authored-by: Factory Team <team@acme.com>'), undefined);
+        // A project's own bot whose name contains the word isn't the tool.
+        assert.strictEqual(commit('fix: x', 'ai-sdk-factory[bot]', '305873210+ai-sdk-factory[bot]@users.noreply.github.com'), undefined);
+        assert.strictEqual(commit('fix: x', 'factory[bot]', 'factory[bot]@users.noreply.github.com'), 'factory');
+        assert.strictEqual(commit('fix\n\nCo-authored-by: Continue Agent <noreply@continue.dev>'), 'continue');
+    });
+
     test('vendor domains beat a model name in a co-author trailer', () => {
         assert.strictEqual(commit('feat\n\nCo-authored-by: aider (vertex_ai/gemini-2.5-pro) <aider@aider.chat>'), 'aider');
         assert.strictEqual(commit('feat\n\nCo-authored-by: Gemini <gemini-code-assist@users.noreply.github.com>'), 'gemini-cli');
