@@ -18,7 +18,8 @@
  *
  * By default the Map leaves out lines a longer path already implies (the
  * transitive reduction) and, on dense views, draws the heaviest of the rest;
- * the selection always draws all of its own. "show all" draws every one.
+ * the selection always draws all of its own. "show all" draws every one,
+ * and the choice is remembered per workspace.
  * Layout uses the drawn set, so selecting never moves anything; only the
  * toggle re-lays out.
  */
@@ -32,11 +33,12 @@ import { LayoutEngine, type Layout } from './layout.js';
 import { MapCanvas, type FocusRequest } from './MapCanvas.js';
 import { Insights } from './Insights.js';
 import { ViewSwitcher } from './ViewSwitcher.js';
-import { buildMapModel, DEFAULT_EDGE_LIMIT, flowRoles, keyOfExternal, LENSES, revealPlan, RISK_LENS, visibleEdges, type LensId } from './model.js';
+import { allDependencies, buildMapModel, DEFAULT_EDGE_LIMIT, flowRoles, keyOfExternal, LENSES, revealPlan, RISK_LENS, visibleEdges, type LensId } from './model.js';
 import { Matrix } from './Matrix.js';
 import { ArchitectureView } from './Architecture.js';
 import { FlowsView } from './Flows.js';
 import { AddToTourDialog, stepSpeech, ToursList, TourPlayer } from './Tours.js';
+import { loadAllEdges, saveAllEdges } from './mapPrefs.js';
 import { addToDraft, capturesFromAnswer, loadDraft, loadProgress, removeFromDraft, saveDraft, saveProgress, stepView, tourFromFlow, type DraftTour, type StepCapture } from './tourModel.js';
 import { Resizer, usePanelSize } from './Resizer.js';
 import { VoiceSettingsPanel } from './voice.js';
@@ -97,12 +99,18 @@ export function CodeArchyMap(props: CodeArchyMapProps) {
     const [expanded, setExpanded] = useState<string[]>([]);
     const [selection, setSelection] = useState<Selection>();
     const [focus, setFocus] = useState(false);
-    const [allEdges, setAllEdges] = useState(false);
     const [mode, setMode] = useState<Mode>('map');
     /** The tour being played, and its step. */
     const [playing, setPlaying] = useState<{ tour: TourDetails; index: number }>();
     const [done, setDone] = useState<Set<string>>(new Set());
     const workspaceId = props.workspace || props.revision || 'workspace';
+    /** "show all" dependencies: remembered per workspace. */
+    const [allEdges, setAllEdges] = useState(() => loadAllEdges(workspaceId));
+    useEffect(() => setAllEdges(loadAllEdges(workspaceId)), [workspaceId]);
+    const toggleAllEdges = useCallback(() => {
+        setAllEdges(!allEdges);
+        saveAllEdges(workspaceId, !allEdges);
+    }, [allEdges, workspaceId]);
     const [draft, setDraftState] = useState<DraftTour | undefined>(() => loadDraft(workspaceId));
     const [capture, setCapture] = useState<StepCapture>();
     /** Ask Flows mode to show a flow (a tour step, or a reveal); a new `nonce` repeats it. */
@@ -728,9 +736,9 @@ export function CodeArchyMap(props: CodeArchyMapProps) {
                                             className="ca-edge-count"
                                             title="Lines a longer path already shows are left out (A → B → C needs no A → C line), and on dense views the lightest. Select a part to see all of its own."
                                         >
-                                            {allEdges ? `all ${model.edges.length} dependencies` : `${defaultCount} of ${model.edges.length} dependencies drawn`}
+                                            {allEdges ? allDependencies(model.edges.length) : `${defaultCount} of ${model.edges.length} dependencies drawn`}
                                             {' · '}
-                                            <button type="button" className="ca-link" onClick={() => setAllEdges((a) => !a)}>
+                                            <button type="button" className="ca-link" onClick={toggleAllEdges}>
                                                 {allEdges ? 'show fewer' : 'show all'}
                                             </button>
                                         </span>

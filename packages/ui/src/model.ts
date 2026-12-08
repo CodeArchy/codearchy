@@ -166,6 +166,11 @@ export function reduceEdges(edges: MapEdge[]): MapEdge[] {
     return dropped.size ? edges.filter((e) => !dropped.has(e.id)) : edges;
 }
 
+/** The toolbar's count when every dependency is drawn. */
+export function allDependencies(n: number): string {
+    return n === 0 ? 'no dependencies' : n === 1 ? '1 dependency' : `all ${n} dependencies`;
+}
+
 /**
  * The edges to draw. `all`: every one. Otherwise the transitive reduction
  * (lines implied by a longer path left out), and of that, when it is still
