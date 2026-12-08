@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **The Map remembers "show all dependencies".** Turn it on once and the Map opens with every dependency drawn for that workspace, until you choose "show fewer". Each workspace keeps its own choice ([#90](https://github.com/CodeArchy/codearchy/issues/90)).
+
+### Fixed
+
+- The Map's toolbar says "1 dependency" instead of "all 1 dependencies".
+
 ## [2.2.1] - 2026-12-02
 
 AI authorship counts more accurately. Authorship numbers (the Authorship and AI risk lenses, Insights, branch reports) are
