@@ -38,7 +38,7 @@ Every codebase has a map in someone's head. CodeArchy draws it from the code, ke
 
 | | |
 |---|---|
-| **Map** | The system as packages, components, files and symbols on one canvas. Double-click to expand a part in place; click to see what it uses and what uses it. Navigator, Inspector and ⌘K search. |
+| **Map** | The system as packages, components, files and symbols on one canvas. Double-click to expand a part in place; click to see what it uses and what uses it. Navigator, Inspector and ⌘K search. Not every dependency is drawn as a line: [how the Map decides](docs/guides/map.md). |
 | **Lenses** | Colour the Map by **Dependencies**, **Health** (cycles, hubs, orphans), **Tests**, **Authorship** (AI-written lines), **Ownership** (who last changed the lines still there), **AI risk**, **Knowledge risk** (bus factor) or **Hotspots** (churn × size). |
 | **Matrix** | A dependency structure matrix that makes cycles and layering problems obvious. |
 | **Flows** | Every entrypoint (HTTP routes, CLI commands, jobs and listeners, UI routes, `main`) and what it does: each call in order, across the parts it passes through, down to the databases, caches, queues and APIs it reaches. |
