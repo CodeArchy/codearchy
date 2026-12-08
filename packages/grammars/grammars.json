@@ -60,6 +60,12 @@
             "version": "0.23.1",
             "integrity": "sha512-d9/RXgWjR6HanN7wTYhS5bpBQLz1VkH048Vm3CodPGyJVnamXMGb8oEhDypVCBq4QnHui9sTXuJBBP3WtCw5RA==",
             "files": ["tree-sitter-ruby.wasm"]
+        },
+        {
+            "package": "@tree-sitter-grammars/tree-sitter-lua",
+            "version": "0.4.1",
+            "integrity": "sha512-EwagFaU6ZveVk18/Y8qUhZkkiBKnQ7dSCHbm//TUroLVKy3i1rOYGy/cNHtSkAb1eDvS1HhCLybH2S541Cya/g==",
+            "files": ["tree-sitter-lua.wasm"]
         }
     ]
 }

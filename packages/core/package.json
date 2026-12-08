@@ -25,6 +25,7 @@
         "@codearchy/lang-java": "workspace:*",
         "@codearchy/lang-javascript": "workspace:*",
         "@codearchy/lang-kotlin": "workspace:*",
+        "@codearchy/lang-lua": "workspace:*",
         "@codearchy/lang-php": "workspace:*",
         "@codearchy/lang-python": "workspace:*",
         "@codearchy/lang-ruby": "workspace:*",

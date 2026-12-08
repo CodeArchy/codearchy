@@ -14,6 +14,7 @@ import python from '@codearchy/lang-python';
 import rust from '@codearchy/lang-rust';
 import typescript from '@codearchy/lang-typescript';
 import ruby from '@codearchy/lang-ruby';
+import lua from '@codearchy/lang-lua';
 // new:language — imports above this line
 
 export { expandRustUse } from '@codearchy/lang-rust';
@@ -31,6 +32,7 @@ export const LANGUAGE_PACKS: LanguagePack[] = [
     csharp,
     php,
     ruby,
+    lua,
     // new:language — packs above this line
 ];
 

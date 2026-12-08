@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Lua.** `.lua` files are now analysed, in the extension and the CLI: functions, functions on a table (`function M.f()`, `function M:f()`) as methods of that table, and top-level tables as modules. Exports follow the module pattern (what the file returns, and globals). `require "a.b"` resolves to `a/b.lua` or `a/b/init.lua`, including Neovim's `lua/` and LuaRocks' `src/` layouts ([#87](https://github.com/CodeArchy/codearchy/issues/87)).
+
 ### Changed
 
 - **The Map remembers "show all dependencies".** Turn it on once and the Map opens with every dependency drawn for that workspace, until you choose "show fewer". Each workspace keeps its own choice ([#90](https://github.com/CodeArchy/codearchy/issues/90)).
