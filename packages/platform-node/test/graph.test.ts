@@ -45,6 +45,14 @@ describe('Dependency graph (polyglot fixture)', () => {
         assert.deepStrictEqual(edgesFrom(graph, 'rb/tasks/release.rake'), ['rb/lib/billing.rb']);
     });
 
+    test('Lua (pack resolveImport hook): a.b → a/b.lua or a/b/init.lua, lua/ and src/ trees, rocks are external', () => {
+        assert.deepStrictEqual(edgesFrom(graph, 'lua/main.lua'), ['lua/app/models/init.lua', 'lua/app/router.lua']);
+        assert.deepStrictEqual(edgesFrom(graph, 'lua/app/router.lua'), ['lua/app/models/user.lua']);
+        assert.deepStrictEqual(edgesFrom(graph, 'lua/app/models/init.lua'), ['lua/app/models/user.lua']);
+        assert.deepStrictEqual(edgesFrom(graph, 'lua/nvim/plugin/myplug.lua'), ['lua/nvim/lua/myplug/config.lua']);
+        assert.deepStrictEqual(edgesFrom(graph, 'lua/rock/bin/tool.lua'), ['lua/rock/src/rock/core.lua']);
+    });
+
     test('TypeScript: relative, tsconfig paths, workspace package, ESM .js → .ts', () => {
         assert.deepStrictEqual(edgesFrom(graph, 'web/src/index.ts'), [
             'packages/shared/src/index.ts',

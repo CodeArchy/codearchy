@@ -60,7 +60,7 @@ suite('CodeArchy — Analysis in the extension host', function () {
         assert.ok(meta, 'analyzeWorkspace should return graph metadata');
         assert.ok(meta.fileCount >= 30, `expected the fixture's files, got ${meta.fileCount}`);
         assert.strictEqual(meta.parserStats?.regex, 0, 'no file should need the regex fallback');
-        assert.strictEqual(meta.languages.length, 10);
+        assert.strictEqual(meta.languages.length, 11);
 
         const graph = api.getGraph()!;
         const has = (s: string, t: string) => graph.edges.some((e) => e.source === s && e.target === t);
@@ -68,6 +68,7 @@ suite('CodeArchy — Analysis in the extension host', function () {
         assert.ok(has('go/cmd/server/main.go', 'go/internal/store/store.go'));
         assert.ok(has('cs/Orders/OrderService.cs', 'cs/Billing/Invoice.cs'));
         assert.ok(has('rb/bin/run.rb', 'rb/lib/billing.rb'), 'Ruby resolves through its pack hook');
+        assert.ok(has('lua/main.lua', 'lua/app/router.lua'), 'Lua resolves through its pack hook');
     });
 
     test('the AI host: private by default, auto-built cards, keys in SecretStorage, tiers, and chat without a model', async () => {

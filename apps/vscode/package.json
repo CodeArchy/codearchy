@@ -172,7 +172,8 @@
                         "rust",
                         "csharp",
                         "php",
-                        "ruby"
+                        "ruby",
+                        "lua"
                     ],
                     "description": "Languages to include in architecture analysis.",
                     "items": {
@@ -187,7 +188,8 @@
                             "rust",
                             "csharp",
                             "php",
-                            "ruby"
+                            "ruby",
+                            "lua"
                         ]
                     }
                 },

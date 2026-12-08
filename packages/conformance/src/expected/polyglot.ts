@@ -17,6 +17,14 @@ export const GOLDEN_POLYGLOT = {
         "jvm/src/main/java/com/acme/util/Other.java",
         "jvm/src/main/java/com/acme/util/Strings.java",
         "jvm/src/main/kotlin/com/acme/payments/PaymentClient.kt",
+        "lua/app/models/init.lua",
+        "lua/app/models/user.lua",
+        "lua/app/router.lua",
+        "lua/main.lua",
+        "lua/nvim/lua/myplug/config.lua",
+        "lua/nvim/plugin/myplug.lua",
+        "lua/rock/bin/tool.lua",
+        "lua/rock/src/rock/core.lua",
         "packages/shared/src/index.ts",
         "php/src/Http/UserController.php",
         "php/src/Http/helpers.php",
@@ -50,6 +58,12 @@ export const GOLDEN_POLYGLOT = {
         "jvm/src/main/java/com/acme/orders/OrderService.java -> jvm/src/main/java/com/acme/orders/OrderRepo.java",
         "jvm/src/main/java/com/acme/orders/OrderService.java -> jvm/src/main/java/com/acme/util/Strings.java",
         "jvm/src/main/java/com/acme/orders/OrderService.java -> jvm/src/main/kotlin/com/acme/payments/PaymentClient.kt",
+        "lua/app/models/init.lua -> lua/app/models/user.lua",
+        "lua/app/router.lua -> lua/app/models/user.lua",
+        "lua/main.lua -> lua/app/models/init.lua",
+        "lua/main.lua -> lua/app/router.lua",
+        "lua/nvim/plugin/myplug.lua -> lua/nvim/lua/myplug/config.lua",
+        "lua/rock/bin/tool.lua -> lua/rock/src/rock/core.lua",
         "php/src/Http/UserController.php -> php/src/Http/helpers.php",
         "php/src/Http/UserController.php -> php/src/Models/User.php",
         "py/app/main.py -> py/app/config.py",
@@ -71,5 +85,5 @@ export const GOLDEN_POLYGLOT = {
         "web/src/index.ts -> web/src/ui/Button.tsx",
         "web/src/legacy.cjs -> web/src/lib/util.ts"
     ],
-    "symbols": 45
+    "symbols": 54
 };

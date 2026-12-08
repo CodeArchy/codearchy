@@ -322,6 +322,9 @@ importers:
       '@codearchy/lang-kotlin':
         specifier: workspace:*
         version: link:../languages/kotlin
+      '@codearchy/lang-lua':
+        specifier: workspace:*
+        version: link:../languages/lua
       '@codearchy/lang-php':
         specifier: workspace:*
         version: link:../languages/php
@@ -394,6 +397,16 @@ importers:
         version: 5.9.3
 
   packages/languages/kotlin:
+    dependencies:
+      '@codearchy/sdk':
+        specifier: workspace:*
+        version: link:../../sdk
+    devDependencies:
+      typescript:
+        specifier: 5.9.3
+        version: 5.9.3
+
+  packages/languages/lua:
     dependencies:
       '@codearchy/sdk':
         specifier: workspace:*
