@@ -29,9 +29,9 @@ A commit counts as AI-written when git records one of these:
 
 - **A co-author line naming the tool:** by its account (`Copilot <…+Copilot@users.noreply.github.com>`), its no-reply
   address (`Claude <noreply@anthropic.com>`), or its name with the vendor's domain or a bot account. Coding agents:
-  Claude Code, GitHub Copilot, Cursor, OpenAI Codex, Gemini, Aider, Devin, Jules, Windsurf, OpenHands, Amazon Q, Cline,
-  Mastra Code, OpenCode, Amp, Continue, Factory, Open SWE. AI code reviewers whose suggestions you accepted: CodeRabbit,
-  Greptile, cubic, Ellipsis, Codeflash.
+  Claude Code, GitHub Copilot, Cursor, OpenAI Codex, Antigravity, Gemini, Aider, Devin, Jules, Windsurf, OpenHands, Amazon Q,
+  Cline, Mastra Code, OpenCode, Amp, Continue, Factory, Open SWE. AI code reviewers whose suggestions you accepted:
+  CodeRabbit, Greptile, cubic, Ellipsis, Codeflash.
 - **A coding agent as the author:** `copilot-swe-agent[bot]`, `devin-ai-integration[bot]`, `factory[bot]`, …
 - **A declaration trailer:** `Assisted-by:` (the Linux kernel's convention: `Assisted-by: codex:gpt-5.5`), `Made-with: Cursor`,
   or `AI-assisted:`. A value that names a model or an agent but no tool we know counts as "an AI tool"; a person's name doesn't count.

@@ -56,6 +56,10 @@ const AGENTS: Agent[] = [
     { id: 'copilot', names: ['copilot', 'copilot-swe-agent'] },
     { id: 'cursor', names: ['cursor agent', 'cursoragent', 'cursor'], domains: ['cursor.com', 'cursor.sh'] },
     { id: 'codex', names: ['codex', 'chatgpt-codex-connector'] },
+    // Before Gemini: Antigravity runs Gemini models, so a line naming both is Antigravity's.
+    // Its co-author lines: `Antigravity <antigravity@google.com>` and `Antigravity <noreply@google.com>`.
+    // google.com isn't a vendor domain here (Google's people use it): the name decides.
+    { id: 'antigravity', names: ['antigravity'] },
     { id: 'gemini-cli', names: ['gemini', 'gemini-code-assist', 'gemini cli'] },
     { id: 'aider', names: ['aider'], domains: ['aider.chat'] },
     { id: 'devin', names: ['devin', 'devin-ai-integration'], ambiguous: true },
@@ -81,7 +85,7 @@ const AGENTS: Agent[] = [
 /** Tools named in an `Assisted-by:` or `Made-with:` value ("codex:gpt-5.5", "Claude (Opus 4.5)", "llama.cpp:local pi"). */
 const ASSISTANTS: [word: string, agent: string][] = [
     ['claude code', 'claude-code'], ['claude', 'claude-code'], ['codex', 'codex'], ['opencode', 'opencode'], ['copilot', 'copilot'],
-    ['cursor', 'cursor'], ['gemini cli', 'gemini-cli'], ['gemini', 'gemini-cli'], ['aider', 'aider'], ['cline', 'cline'], ['amp', 'amp'],
+    ['cursor', 'cursor'], ['antigravity', 'antigravity'], ['gemini cli', 'gemini-cli'], ['gemini', 'gemini-cli'], ['aider', 'aider'], ['cline', 'cline'], ['amp', 'amp'],
     ['pi', 'pi'], ['devin', 'devin'], ['jules', 'jules'], ['windsurf', 'windsurf'], ['mastra code', 'mastra-code'], ['continue', 'continue'],
 ];
 /** Words that make an `Assisted-by:` value an AI's when it names no tool we know ("openai:gpt-5.5", "a closed-source coding agent"). */

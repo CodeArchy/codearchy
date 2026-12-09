@@ -89,6 +89,17 @@ describe('classifyCommit', () => {
         assert.strictEqual(commit('feat\n\nCo-authored-by: Gemini <gemini-code-assist@users.noreply.github.com>'), 'gemini-cli');
     });
 
+    test('Antigravity, by name: google.com alone is not evidence', () => {
+        // The two lines Antigravity writes.
+        assert.strictEqual(commit('feat\n\nCo-authored-by: Antigravity <antigravity@google.com>'), 'antigravity');
+        assert.strictEqual(commit('feat\n\nCo-Authored-By: Antigravity <noreply@google.com>'), 'antigravity');
+        // It runs Gemini models: a line naming both is Antigravity's.
+        assert.strictEqual(commit('feat\n\nCo-authored-by: Antigravity (Gemini 3 Pro) <noreply@google.com>'), 'antigravity');
+        assert.strictEqual(commit('fix\n\nAssisted-by: Antigravity:gemini-3-pro'), 'antigravity');
+        // A Googler is a person.
+        assert.strictEqual(commit('feat\n\nCo-authored-by: Jane Doe <jane@google.com>'), undefined);
+    });
+
     test('coding-agent bot authors and tool markers in the message', () => {
         assert.strictEqual(commit('Implement search', 'copilot-swe-agent[bot]', '198982749+Copilot@users.noreply.github.com'), 'copilot');
         assert.strictEqual(commit('Fix bug', 'google-labs-jules[bot]', 'x+google-labs-jules[bot]@users.noreply.github.com'), 'jules');
