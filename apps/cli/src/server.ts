@@ -28,6 +28,9 @@ export function createServer(workspace: Workspace, options: ServerOptions): McpS
         {
             instructions:
                 "CodeArchy's architecture map of this workspace: packages, components, files and symbols, with summaries and the dependencies between them. " +
+                'Use it first when the user asks about the codebase as a whole: an overview, its architecture or structure, what a part does, ' +
+                'how parts depend on each other, what happens when a request comes in, or where the risk is. It answers from an index of the whole ' +
+                'workspace, so it is faster and more complete than listing directories and reading files one by one. ' +
                 'Start with overview, then search and get_node; use neighbors and explain_edge to see how parts depend on each other, ' +
                 'and find_flows to see what happens when a request, command or job enters the system. ' +
                 'find_risks shows where the risk is (unreviewed AI code, code only one person knows, hotspots), from git history. ' +
@@ -66,12 +69,14 @@ export function createServer(workspace: Workspace, options: ServerOptions): McpS
         'overview',
         {
             title: 'Architecture overview',
-            description: 'The system at a glance: its top-level parts (packages and components) with their keys and summaries, and index stats. Start here.',
+            description:
+                'The system at a glance: its top-level parts (packages and components) with their keys and summaries, who wrote the code ' +
+                '(lines written by AI tools, reviewed or not, by people, or unknown) and how many people hold it (bus factor), and index stats. Start here.',
             annotations: readOnly,
         },
         async () => {
             try {
-                return { content: [{ type: 'text', text: JSON.stringify(await overview(await workspace.snapshot())) }] };
+                return { content: [{ type: 'text', text: JSON.stringify(await overview(await workspace.authorshipReady(OVERVIEW_WAIT_MS))) }] };
             } catch (err) {
                 return { content: [{ type: 'text', text: JSON.stringify({ error: err instanceof Error ? err.message : String(err) }) }], isError: true };
             }
@@ -190,7 +195,42 @@ async function overview(snap: Snapshot) {
         system: { key: root.key, name: root.name, files: root.modules, ...(rootCard ? { summary: rootCard.purpose } : {}) },
         parts,
         ...(index.childrenOf(0).length > 60 ? { moreParts: index.childrenOf(0).length - 60 } : {}),
+        authorship: authorshipSummary(snap),
         index: { files: snap.files, languages: snap.languages, builtAt: new Date(snap.builtAt).toISOString(), buildMs: snap.buildMs },
         note: 'Summaries here are built from docs, names and structure (no AI).',
+    };
+}
+
+/** How long overview waits for git history before answering without authorship. */
+const OVERVIEW_WAIT_MS = 20_000;
+
+/** Who wrote the whole workspace, from evidence only, and how many people hold it. Never names a person. */
+function authorshipSummary(snap: Snapshot) {
+    const status = snap.authorshipStatus;
+    if (status.state === 'computing') return { state: 'computing', note: 'Git history is still being read; ask again in a minute' };
+    if (!snap.authorship) return { state: 'unavailable', note: status.reason ?? 'No git history here' };
+    const a = snap.authorship.describe(snap.index.hierarchy.nodes[0]!.key);
+    if (!a) return { state: 'unavailable', note: 'No authorship for this workspace' };
+    const { ai, reviewed, human, unknown } = a.counts;
+    const lines = ai + reviewed + human + unknown;
+    const pct = (x: number) => (lines ? `${Math.round((x / lines) * 1000) / 10}%` : '0%');
+    const k = a.risk?.knowledge;
+    return {
+        lines,
+        writtenByAI: { lines: ai + reviewed, share: pct(ai + reviewed), notReviewed: ai, reviewedByPeople: reviewed, byTool: a.byAgent },
+        writtenByPeople: { lines: human, share: pct(human) },
+        unknown: { lines: unknown, share: pct(unknown) },
+        ...(k
+            ? {
+                  ownership: {
+                      people: k.people,
+                      busFactor: k.busFactor,
+                      heldByInactivePeople: `${Math.round(k.inactiveShare * 1000) / 10}%`,
+                      note: `Bus factor: the fewest people who together hold more than half the lines. Inactive: no commits for ${a.risk!.settings.inactiveMonths}+ months. Names are left out.`,
+                  },
+              }
+            : {}),
+        evidence: 'Agent logs, authorship notes, co-author trailers and AI commit markers; lines without evidence are unknown.',
+        next: 'find_risks shows where: kind "ai" (unreviewed AI code), "knowledge" (bus factor), "hotspot"',
     };
 }

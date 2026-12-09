@@ -9,7 +9,7 @@ Kotlin, Go, Rust, C#, PHP, Ruby and Lua, parsed with tree-sitter) and gives you:
 - **The Companion** for the web app at [app.codearchy.com](https://app.codearchy.com):
   the engine runs natively here, with no size limit, live updates as you edit,
   and authorship from your git history.
-- **An MCP server**, so Claude Code, Codex, Gemini CLI, Copilot and other agents
+- **An MCP server**, so Claude Code, Codex, Antigravity, Copilot and other agents
   can explore your architecture.
 - **AI authorship reports**: which lines AI tools wrote, from the evidence they
   leave in git.

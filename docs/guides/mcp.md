@@ -1,8 +1,9 @@
 # Use CodeArchy from your AI agent (MCP)
 
 `codearchy mcp` serves CodeArchy's architecture map of a workspace to the AI
-agent you already use: Claude Code, Codex, Gemini CLI, GitHub Copilot in
-VS Code, Cursor, or anything else that speaks the
+agent you already use: Claude Code, Codex, Antigravity, Gemini CLI, GitHub Copilot in
+VS Code, Grok Build (formerly Cursor), Devin Desktop (formerly Windsurf), Zed,
+or anything else that speaks the
 [Model Context Protocol](https://modelcontextprotocol.io). The agent calls
 CodeArchy's tools under its own subscription. CodeArchy makes no model calls
 of its own and needs no API key.
@@ -11,7 +12,7 @@ of its own and needs no API key.
 
 | Tool | What it returns |
 |---|---|
-| `overview` | The system and its top-level parts (packages, components) with keys and summaries. The place to start. |
+| `overview` | The system and its top-level parts (packages, components) with keys and summaries, and who wrote the code: lines written by AI tools (reviewed or not, and which tools), by people, or unknown, how many people hold it and its bus factor. The place to start. |
 | `search` | Parts of the codebase matching names, paths or summaries, with keys for the other tools |
 | `get_node` | One node: its summary, children, or a file's symbols with their signatures and doc comments, and its strongest dependencies either way |
 | `neighbors` | What a node depends on and what depends on it, one or two steps out |
@@ -44,13 +45,51 @@ claude mcp add codearchy -- npx -y codearchy mcp --root /path/to/repo
 
 **Codex CLI** (`~/.codex/config.toml`)
 
+```sh
+codex mcp add codearchy -- npx -y codearchy mcp --root /path/to/repo
+```
+
+writes:
+
 ```toml
 [mcp_servers.codearchy]
 command = "npx"
 args = ["-y", "codearchy", "mcp", "--root", "/path/to/repo"]
 ```
 
-**Gemini CLI** (`~/.gemini/settings.json`)
+**Antigravity CLI and IDE** (`~/.gemini/config/mcp_config.json`, or `.agents/mcp_config.json` in the repo)
+
+```sh
+agy mcp add codearchy -- npx -y codearchy mcp --root /path/to/repo
+```
+
+That writes this to the global file, which the Antigravity IDE reads too:
+
+```json
+{
+  "mcpServers": {
+    "codearchy": {
+      "command": "npx",
+      "args": ["-y", "codearchy", "mcp", "--root", "/path/to/repo"]
+    }
+  }
+}
+```
+
+`agy mcp list` shows it; `/mcp` in a session shows whether it is connected. Antigravity asks before each tool call.
+To let it call CodeArchy's read-only tools without asking (as `agy -p` needs), allow them under
+`permissions.allow` in `~/.gemini/antigravity-cli/settings.json`, one rule per tool: `"mcp(codearchy/overview)"`, `"mcp(codearchy/find_risks)"`
+and so on.
+
+**Gemini CLI** (`~/.gemini/settings.json`). Since June 2026, Gemini CLI no longer serves personal Google
+accounts (free, Google AI Pro and Ultra); those moved to Antigravity, above. It still works with a Gemini API key or a
+Gemini Code Assist Standard or Enterprise licence.
+
+```sh
+gemini mcp add -s user codearchy npx -y codearchy mcp --root /path/to/repo
+```
+
+writes:
 
 ```json
 {
@@ -77,8 +116,65 @@ args = ["-y", "codearchy", "mcp", "--root", "/path/to/repo"]
 }
 ```
 
+**Grok Build, formerly Cursor** (`~/.cursor/mcp.json` for every project, or `.cursor/mcp.json` in the repo)
+
+```json
+{
+  "mcpServers": {
+    "codearchy": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "codearchy", "mcp", "--root", "/path/to/repo"]
+    }
+  }
+}
+```
+
+In the repo's own `.cursor/mcp.json`, use `"${workspaceFolder}"` instead of the path. Turn the server on under
+**Customize** in the sidebar; its tools then appear under **Available Tools**, and Grok Build asks before it uses
+one.
+
+**Devin Desktop, formerly Windsurf** (`~/.config/devin/mcp_config.json`, on Windows
+`%APPDATA%\devin\mcp_config.json`, or `.devin/mcp_config.json` in the repo)
+
+```json
+{
+  "mcpServers": {
+    "codearchy": {
+      "command": "npx",
+      "args": ["-y", "codearchy", "mcp", "--root", "/path/to/repo"]
+    }
+  }
+}
+```
+
+Windsurf builds from before the rename read the same JSON from `~/.codeium/windsurf/mcp_config.json`. In the app,
+**Customize → MCPs** lists the server and refreshes the list. Use an absolute path for `--root`: the docs don't
+promise a workspace variable here.
+
+**Zed** (`settings.json`: **Settings → AI → MCP Servers → Add Server**, or `zed: open settings file`)
+
+```json
+{
+  "context_servers": {
+    "codearchy": {
+      "command": "npx",
+      "args": ["-y", "codearchy", "mcp", "--root", "/path/to/repo"],
+      "env": {}
+    }
+  }
+}
+```
+
+A green dot next to `codearchy` under **Settings → AI → MCP Servers** means *Server is active*. Mention CodeArchy
+by name in your prompt so the agent picks its tools. Use an absolute path for `--root`, as for Devin Desktop.
+
 Then ask the agent something like *"Use CodeArchy to give me an overview of
-this codebase"* or *"Which parts depend on the billing package, and why?"*.
+this codebase"*, *"Which parts depend on the billing package, and why?"* or *"Use CodeArchy: how much of this
+codebase did AI write, who owns it, and what should we review first?"*.
+
+Naming CodeArchy in the question makes sure the agent uses it instead of listing and reading files. It starts with
+the `overview` tool: the system and its top-level parts, with a summary of each.
 
 **Faster starts:** `npx` may check npm for a newer version each time the agent starts the server.
 Install it once with `npm install -g codearchy` and use `codearchy` as the

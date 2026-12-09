@@ -72,7 +72,7 @@ npx codearchy serve --root .
 
 ### For your AI agent (MCP)
 
-Give Claude Code, Codex, Gemini CLI or Copilot your architecture map:
+Give Claude Code, Codex, Antigravity, Gemini CLI, Copilot, Grok Build (formerly Cursor), Devin Desktop or Zed your architecture map:
 
 ```sh
 claude mcp add codearchy -- npx -y codearchy mcp --root /path/to/repo
