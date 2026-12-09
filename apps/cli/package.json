@@ -1,6 +1,6 @@
 {
     "name": "@codearchy/cli",
-    "version": "0.3.0",
+    "version": "0.2.2",
     "private": true,
     "description": "The codearchy command line. `codearchy mcp` serves the architecture map to your own AI agent (Claude Code, Codex, Antigravity, Copilot) over the Model Context Protocol.",
     "license": "MIT",
