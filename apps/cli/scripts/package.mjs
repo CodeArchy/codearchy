@@ -61,7 +61,7 @@ const MCP_NAME = 'io.github.CodeArchy/codearchy';
 const pkg = {
     name: 'codearchy',
     version: source.version,
-    description: 'Your codebase’s architecture, for you and your AI agent: the Companion for the CodeArchy web app (codearchy serve), an MCP server for Claude Code, Codex, Gemini CLI and Copilot (codearchy mcp), and AI authorship reports.',
+    description: 'Your codebase’s architecture, for you and your AI agent: the Companion for the CodeArchy web app (codearchy serve), an MCP server for Claude Code, Codex, Antigravity and Copilot (codearchy mcp), and AI authorship reports.',
     keywords: ['architecture', 'codebase', 'visualization', 'mcp', 'model-context-protocol', 'tree-sitter', 'ai', 'authorship', 'code-map'],
     homepage: 'https://codearchy.com',
     repository: { type: 'git', url: 'git+https://github.com/CodeArchy/codearchy.git', directory: 'apps/cli' },

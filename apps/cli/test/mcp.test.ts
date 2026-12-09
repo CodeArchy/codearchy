@@ -43,6 +43,13 @@ describe('codearchy mcp (in process, polyglot fixture)', () => {
         expect(tools.find((t) => t.name === 'search')!.inputSchema).toMatchObject({ type: 'object', required: ['query'] });
     });
 
+    it('tells the agent when to use it, not only what the tools do', () => {
+        // Agents that defer MCP tools (Claude Code) only see these; without the "when", they list files instead.
+        const text = session.client.getInstructions() ?? '';
+        expect(text).toMatch(/Use it first when the user asks about the codebase as a whole/);
+        expect(text).toMatch(/Start with overview/);
+    });
+
     it('gives an overview of the system with keys to explore from', async () => {
         const { error, json } = await session.call('overview');
         expect(error).toBe(false);
@@ -50,6 +57,16 @@ describe('codearchy mcp (in process, polyglot fixture)', () => {
         expect(json.parts.length).toBeGreaterThan(2);
         expect(json.parts.every((p: { key: string }) => typeof p.key === 'string')).toBe(true);
         expect(json.index.files).toBeGreaterThan(20);
+    });
+
+    it('says in the overview who wrote the code and how many people hold it, without naming anyone', async () => {
+        const { json } = await session.call('overview');
+        const a = json.authorship;
+        expect(a.lines).toBeGreaterThan(0);
+        expect(a.writtenByAI.lines + a.writtenByPeople.lines + a.unknown.lines).toBe(a.lines);
+        expect(a.writtenByAI.share).toMatch(/^\d+(\.\d)?%$/);
+        expect(a.ownership.busFactor).toBeGreaterThan(0);
+        expect(JSON.stringify(a)).not.toMatch(/"name"/);
     });
 
     it('searches, describes a file with signatures and docs, and follows its dependencies', async () => {

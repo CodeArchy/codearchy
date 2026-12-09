@@ -10,9 +10,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - **Lua.** `.lua` files are now analysed, in the extension and the CLI: functions, functions on a table (`function M.f()`, `function M:f()`) as methods of that table, and top-level tables as modules. Exports follow the module pattern (what the file returns, and globals). `require "a.b"` resolves to `a/b.lua` or `a/b/init.lua`, including Neovim's `lua/` and LuaRocks' `src/` layouts ([#87](https://github.com/CodeArchy/codearchy/issues/87)).
+- **AI agents can ask who wrote the code** (CLI, `codearchy mcp`). The `overview` tool now says how many of the workspace's lines AI tools wrote, how many of those people reviewed, which tools wrote them, and how many lines are by people or unknown. It also gives how many people hold the code, its bus factor, and the share held by people with no recent commits. It never names anyone. Asked "how much of this codebase did AI write?", Claude Code used to reply that CodeArchy only ranks files.
 
 ### Changed
 
+- **AI agents use CodeArchy more readily** (CLI, `codearchy mcp`). The MCP server now tells the agent *when* to use it: for an overview of the codebase, its structure, how parts depend on each other, flows or risk. Asked only "Give me an overview of this codebase", Claude Code went to CodeArchy's `overview` in 3 of 3 tries instead of listing files with `ls` and `cat` first.
+- **MCP setup for more agents.** The [MCP guide](https://github.com/CodeArchy/codearchy/blob/HEAD/docs/guides/mcp.md) now covers Antigravity (CLI and IDE), Grok Build (formerly Cursor), Devin Desktop (formerly Windsurf) and Zed, and notes that Gemini CLI no longer serves personal Google accounts ([#89](https://github.com/CodeArchy/codearchy/issues/89)).
 - **The Map remembers "show all dependencies".** Turn it on once and the Map opens with every dependency drawn for that workspace, until you choose "show fewer". Each workspace keeps its own choice ([#90](https://github.com/CodeArchy/codearchy/issues/90)).
 
 ### Fixed
