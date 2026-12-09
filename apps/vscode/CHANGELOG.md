@@ -7,10 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.3.0] - 2026-12-09
+
+Lua support, a Map that remembers to show every dependency, and AI agents that can ask CodeArchy who wrote the code.
+
 ### Added
 
 - **Lua.** `.lua` files are now analysed, in the extension and the CLI: functions, functions on a table (`function M.f()`, `function M:f()`) as methods of that table, and top-level tables as modules. Exports follow the module pattern (what the file returns, and globals). `require "a.b"` resolves to `a/b.lua` or `a/b/init.lua`, including Neovim's `lua/` and LuaRocks' `src/` layouts ([#87](https://github.com/CodeArchy/codearchy/issues/87)).
 - **AI agents can ask who wrote the code** (CLI, `codearchy mcp`). The `overview` tool now says how many of the workspace's lines AI tools wrote, how many of those people reviewed, which tools wrote them, and how many lines are by people or unknown. It also gives how many people hold the code, its bus factor, and the share held by people with no recent commits. It never names anyone. Asked "how much of this codebase did AI write?", Claude Code used to reply that CodeArchy only ranks files.
+- **A guide to what the Map draws.** [How the Map decides what to draw](https://github.com/CodeArchy/codearchy/blob/HEAD/docs/guides/map.md) explains why some dependencies aren't drawn as lines, how to see all of them, what a line and a dotted line stand for, and how lines are routed. Both READMEs link to it from the Map ([#91](https://github.com/CodeArchy/codearchy/issues/91)).
 
 ### Changed
 
@@ -21,6 +26,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - The Map's toolbar says "1 dependency" instead of "all 1 dependencies".
+
+### CLI (`npx codearchy`) 0.3.0
+
+- Lua, as in the extension.
+- `codearchy mcp`: `overview` says who wrote the code and how many people hold it, and the server tells agents when to use it (both above).
 
 ## [2.2.1] - 2026-12-02
 
