@@ -130,6 +130,7 @@ export const AGENT_NAMES: Readonly<Record<string, string>> = {
     copilot: 'GitHub Copilot',
     cursor: 'Cursor',
     codex: 'OpenAI Codex',
+    antigravity: 'Antigravity',
     'gemini-cli': 'Gemini',
     aider: 'Aider',
     devin: 'Devin',

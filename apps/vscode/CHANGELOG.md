@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Authorship recognises Antigravity.** Commits with Antigravity's co-author line (`Co-authored-by: Antigravity <antigravity@google.com>`, or `<noreply@google.com>`) now count as written by Antigravity, and so do `Assisted-by: Antigravity` lines. Before, they counted as unknown. A `google.com` address alone still counts as a person. Authorship is worked out again from git the next time a codebase is analysed, so your numbers may change where Antigravity was used. This applies to the Authorship and AI risk lenses, Insights, branch reports, `codearchy authorship report`, `codearchy risk`, `serve` and `mcp`.
+
 ## [2.2.2] - 2026-12-09
 
 Lua support, a Map that remembers to show every dependency, and AI agents that can ask CodeArchy who wrote the code.
