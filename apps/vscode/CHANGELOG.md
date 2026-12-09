@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [2.3.0] - 2026-12-09
+## [2.2.2] - 2026-12-09
 
 Lua support, a Map that remembers to show every dependency, and AI agents that can ask CodeArchy who wrote the code.
 
@@ -27,7 +27,7 @@ Lua support, a Map that remembers to show every dependency, and AI agents that c
 
 - The Map's toolbar says "1 dependency" instead of "all 1 dependencies".
 
-### CLI (`npx codearchy`) 0.3.0
+### CLI (`npx codearchy`) 0.2.2
 
 - Lua, as in the extension.
 - `codearchy mcp`: `overview` says who wrote the code and how many people hold it, and the server tells agents when to use it (both above).
