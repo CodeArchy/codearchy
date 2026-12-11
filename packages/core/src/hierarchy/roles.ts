@@ -50,6 +50,9 @@ export function roleOfModule(path: string): RoleAssignment | undefined {
     return undefined;
 }
 
+/** The share of test files that makes a component without a telling name a test component. */
+const TEST_SHARE = 0.9;
+
 /**
  * A component's role: from its own folder name(s) when they say, otherwise
  * from the roles of the modules inside it when a clear majority agrees.
@@ -71,6 +74,10 @@ export function roleOfComponent(name: string, memberRoles: Array<ComponentRole |
         }
     }
     const total = memberRoles.length;
-    if (!best || total === 0 || bestCount / total < 0.5) return undefined;
+    // Tests sit next to the code they test, so a well-tested library has more test files than
+    // source files and is still the library. Members make a component "test" only when nearly
+    // all of it is tests; a folder named test/spec/e2e is one by its name (above).
+    const needed = best === 'test' ? TEST_SHARE : 0.5;
+    if (!best || total === 0 || bestCount / total < needed) return undefined;
     return { role: best, confidence: Math.round((bestCount / total) * 0.8 * 100) / 100, reason: `${bestCount} of ${total} files look like ${best}` };
 }

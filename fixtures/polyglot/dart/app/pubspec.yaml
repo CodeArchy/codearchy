@@ -1,0 +1,12 @@
+name: my_app
+description: Fixture app for the Dart language pack.
+publish_to: none
+
+environment:
+  sdk: ^3.5.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  shared:
+    path: ../shared

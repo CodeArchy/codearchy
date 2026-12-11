@@ -218,6 +218,22 @@ describe('Hierarchy', () => {
         assert.strictEqual(role('dir:core')?.role, 'domain');
         assert.strictEqual(role('dir:core/cache'), undefined, 'files inheriting "core" do not make cache a domain component');
     });
+
+    test('a well-tested library is not a test component; a folder of only tests is', () => {
+        // Bloc's packages/bloc: 9 files in lib/, 34 in test/. Tests outnumber the code; it is still the library.
+        const lib = Array.from({ length: 9 }, (_, i) => `packages/bloc/lib/src/f${i}.dart`);
+        const tests = Array.from({ length: 34 }, (_, i) => `packages/bloc/test/t${i}_test.dart`);
+        const checks = Array.from({ length: 10 }, (_, i) => `checks/c${i}_test.dart`);
+        const h = buildHierarchy(graph([...lib, ...tests, ...checks, 'checks/helpers.dart']), { systemName: 's' });
+        const role = (key: string) => {
+            const node = h.nodes.find((n) => n.key === key);
+            assert.ok(node, `${key} in ${h.nodes.map((n) => n.key).filter((k) => !k.startsWith('mod:')).join(' ')}`);
+            return node.role?.role;
+        };
+        assert.strictEqual(role('dir:packages/bloc'), undefined);
+        assert.strictEqual(role('dir:packages/bloc/test'), 'test', 'named test/');
+        assert.strictEqual(role('dir:checks'), 'test', '10 of 11 files are tests');
+    });
 });
 
 describe('Community detection', () => {

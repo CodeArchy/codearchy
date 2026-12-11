@@ -71,20 +71,37 @@ async function getJson(url) {
     return res.json();
 }
 
-/** File names in a .tgz (ustar), enough to check the .wasm exists. */
-function tarNames(gz) {
+/** Files in a .tgz (ustar) by name, enough to check the .wasm. */
+function tarEntries(gz) {
     const buf = zlib.gunzipSync(gz);
-    const names = [];
+    const entries = new Map();
     for (let off = 0; off + 512 <= buf.length; ) {
         const header = buf.subarray(off, off + 512);
         if (header.every((b) => b === 0)) break;
         const field = (s, n) => header.subarray(s, s + n).toString('utf8').replace(/\0.*$/s, '');
         const size = parseInt(field(124, 12).trim() || '0', 8);
         const prefix = field(345, 155);
-        names.push(prefix ? `${prefix}/${field(0, 100)}` : field(0, 100));
+        entries.set(prefix ? `${prefix}/${field(0, 100)}` : field(0, 100), buf.subarray(off + 512, off + 512 + size));
         off += 512 + Math.ceil(size / 512) * 512;
     }
-    return names;
+    return entries;
+}
+
+/**
+ * The name of a .wasm's first section when it is a custom one. web-tree-sitter
+ * only loads grammars whose first section is "dylink.0"; Emscripten before
+ * 2.0.x wrote "dylink", and such a grammar fails to load at run time.
+ */
+function firstCustomSection(wasmBytes) {
+    if (wasmBytes.length < 10 || wasmBytes.readUInt32LE(0) !== 0x6d736100 || wasmBytes[8] !== 0) return undefined;
+    let i = 9;
+    while (wasmBytes[i++] & 0x80); // section size
+    let len = 0;
+    for (let shift = 0, b = 0x80; b & 0x80; shift += 7) {
+        b = wasmBytes[i++];
+        len |= (b & 0x7f) << shift;
+    }
+    return wasmBytes.subarray(i, i + len).toString('utf8');
 }
 
 const meta = await getJson(`${REGISTRY}/${values.grammar}/${values.version}`);
@@ -95,10 +112,15 @@ if (!PERMISSIVE.has(license)) {
     fail(`${values.grammar}@${values.version} is licensed "${license}"; only permissive licences can be bundled (${[...PERMISSIVE].join(', ')})`);
 }
 const tgz = Buffer.from(await (await fetch(meta.dist.tarball)).arrayBuffer());
-const names = tarNames(tgz);
-if (!names.includes(`package/${wasm}`)) {
+const entries = tarEntries(tgz);
+const names = [...entries.keys()];
+if (!entries.has(`package/${wasm}`)) {
     const found = names.filter((n) => n.endsWith('.wasm')).map((n) => n.replace(/^package\//, ''));
     fail(`${wasm} is not in ${values.grammar}@${values.version}${found.length ? `; it has: ${found.join(', ')} (pass --wasm)` : ' (it ships no .wasm; build one with tree-sitter-cli or pick another version)'}`);
+}
+const section = firstCustomSection(entries.get(`package/${wasm}`));
+if (section !== 'dylink.0') {
+    fail(`${wasm} in ${values.grammar}@${values.version} was built for an old web-tree-sitter (its first section is ${section ? `"${section}"` : 'not dylink'}, not "dylink.0"), so it will not load; pick a newer version or a maintained fork`);
 }
 console.log(`✓ ${values.grammar}@${values.version} (${license}) ships ${wasm}`);
 

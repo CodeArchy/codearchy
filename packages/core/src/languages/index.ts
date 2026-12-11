@@ -15,6 +15,7 @@ import rust from '@codearchy/lang-rust';
 import typescript from '@codearchy/lang-typescript';
 import ruby from '@codearchy/lang-ruby';
 import lua from '@codearchy/lang-lua';
+import dart from '@codearchy/lang-dart';
 // new:language — imports above this line
 
 export { expandRustUse } from '@codearchy/lang-rust';
@@ -33,10 +34,14 @@ export const LANGUAGE_PACKS: LanguagePack[] = [
     php,
     ruby,
     lua,
+    dart,
     // new:language — packs above this line
 ];
 
 export const DEFAULT_LANGUAGE_IDS = LANGUAGE_PACKS.map((p) => p.id);
+
+/** Manifest file names packs read in `resolveImport` (Dart's `pubspec.yaml`). */
+export const PACK_MANIFEST_FILES: ReadonlySet<string> = new Set(LANGUAGE_PACKS.flatMap((p) => p.manifests ?? []));
 
 const PACK_BY_EXTENSION = new Map<string, LanguagePack>();
 for (const pack of LANGUAGE_PACKS) {

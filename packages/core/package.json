@@ -21,6 +21,7 @@
     },
     "dependencies": {
         "@codearchy/lang-csharp": "workspace:*",
+        "@codearchy/lang-dart": "workspace:*",
         "@codearchy/lang-go": "workspace:*",
         "@codearchy/lang-java": "workspace:*",
         "@codearchy/lang-javascript": "workspace:*",

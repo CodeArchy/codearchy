@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Dart.** `.dart` files are now analysed, in the extension and the CLI: classes, mixins, enums, extensions, extension types, typedefs, and top-level functions and variables. Names starting with `_` are private. `import`, `export` and `part` directives resolve, including conditional imports. `package:my_app/x.dart` resolves to `lib/x.dart` of the package whose `pubspec.yaml` is named `my_app`, so Flutter apps and multi-package workspaces show how their packages depend on one another. Each folder with a `pubspec.yaml` becomes a package on the Map, named from its `pubspec.yaml` ([#85](https://github.com/CodeArchy/codearchy/issues/85)).
+
+### Fixed
+
+- **Well-tested code is no longer called tests.** A folder or package was marked as tests when at least half its files were tests, so a library with more test files than source files (Bloc's `packages/`, 125 of 209) was left out of the Architecture view and badged TEST on the Map. Now it takes nine in ten. A folder named `test`, `spec` or `e2e` is still tests by its name.
+
+### CLI (`npx codearchy`)
+
+- Dart, as in the extension.
+- **Packages are named as in the extension.** `codearchy serve` (the web app's Companion) and `codearchy mcp` named each package after its folder, so a crate in `rust/` with `name = "rusty-core"` showed as `rust`, and packages in folders with the same name (such as `hooks`) were told apart only by their paths. They now take the name from `package.json`, `composer.json`, `go.mod`, `Cargo.toml` or `pubspec.yaml`.
+
 ## [2.2.3] - 2026-12-09
 
 ### Added

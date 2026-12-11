@@ -25,8 +25,9 @@ pnpm new:language ruby --name Ruby --ext .rb,.rake,.gemspec \
     --grammar tree-sitter-ruby --version 0.23.1
 ```
 
-The script first checks that the grammar version ships the `.wasm`, and that its
-licence is permissive (MIT, Apache-2.0, BSD or ISC). It then:
+The script first checks that the grammar version ships the `.wasm`, that the
+`.wasm` was built for a current web-tree-sitter, and that its licence is
+permissive (MIT, Apache-2.0, BSD or ISC). It then:
 
 - creates `packages/languages/ruby/` with a pack skeleton;
 - pins the grammar, with its npm integrity hash, in
@@ -40,8 +41,9 @@ licence is permissive (MIT, Apache-2.0, BSD or ISC). It then:
 
 Use `--dry-run` to see which files it would touch. If the package ships its
 `.wasm` under another name, pass `--wasm <file>`. If it ships no `.wasm` at all,
-pick another version or ask in an issue: CodeArchy never builds grammars from
-source.
+or one built with an old Emscripten (the script says so), pick another version
+or a maintained fork, or ask in an issue: CodeArchy never builds grammars from
+source. Dart uses the `tree-sitter-dart-orchard` fork for this reason.
 
 ## 2. Look at the syntax tree
 
@@ -109,6 +111,7 @@ All hooks are optional except `isExported` and `sample`:
 | `containerName(def)` | The container for methods declared outside it | Go receivers |
 | `referenceNodeTypes` | Leaf node types collected as references, used to narrow package-level imports | Ruby: `['constant']` |
 | `resolveImport(source, ctx)` | Maps a specifier to workspace files (see below) | Ruby `require` / `require_relative` |
+| `manifests` | File names of project manifests `resolveImport` reads, given in `ctx.manifests` | Dart: `['pubspec.yaml']` |
 
 Shared helpers live in `@codearchy/sdk`:
 
@@ -131,7 +134,15 @@ resolveImport(source, ctx) {
 ```
 
 Paths are workspace-relative and POSIX (`app/models/user.rb`) on every
-platform. Return `[]` for anything outside the workspace, such as the standard
+platform.
+
+When imports name a package rather than a path, the pack needs the project's
+manifest to find it. List the file names in `manifests` and the host reads every
+such file in the workspace; `ctx.manifests` maps each path to its text. It is
+the same map on every call of one resolve pass, so a pack can parse it once and
+cache the result by it. Dart does this for `package:my_app/x.dart`: it finds the
+`pubspec.yaml` with `name: my_app` and looks in that package's `lib/`. See
+[`packages/languages/dart/src/index.ts`](../../packages/languages/dart/src/index.ts). Return `[]` for anything outside the workspace, such as the standard
 library or a package from a registry: those imports show up as external.
 
 ## 6. Test

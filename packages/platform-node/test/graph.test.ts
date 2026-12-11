@@ -53,6 +53,20 @@ describe('Dependency graph (polyglot fixture)', () => {
         assert.deepStrictEqual(edgesFrom(graph, 'lua/rock/bin/tool.lua'), ['lua/rock/src/rock/core.lua']);
     });
 
+    test('Dart (pack resolveImport + pubspec.yaml): package: imports by pubspec name, relative, conditional, export, part', () => {
+        // package:my_app → dart/app/lib, package:shared → dart/shared/lib; flutter and dart: are external.
+        assert.deepStrictEqual(edgesFrom(graph, 'dart/app/lib/main.dart'), ['dart/app/lib/src/router.dart', 'dart/shared/lib/models.dart']);
+        assert.deepStrictEqual(edgesFrom(graph, 'dart/app/lib/src/router.dart'), [
+            'dart/app/lib/src/platform/io.dart',
+            'dart/app/lib/src/platform/stub.dart',
+            'dart/app/lib/src/widgets/button.dart',
+        ]);
+        assert.deepStrictEqual(edgesFrom(graph, 'dart/app/test/router_test.dart'), ['dart/app/lib/src/router.dart']);
+        assert.deepStrictEqual(edgesFrom(graph, 'dart/shared/lib/models.dart'), ['dart/shared/lib/src/user.dart']);
+        assert.deepStrictEqual(edgesFrom(graph, 'dart/shared/lib/src/user.dart'), ['dart/shared/lib/src/user.g.dart']);
+        assert.deepStrictEqual(edgesFrom(graph, 'dart/shared/lib/src/user.g.dart'), []);
+    });
+
     test('TypeScript: relative, tsconfig paths, workspace package, ESM .js → .ts', () => {
         assert.deepStrictEqual(edgesFrom(graph, 'web/src/index.ts'), [
             'packages/shared/src/index.ts',
@@ -117,7 +131,9 @@ describe('Hierarchy (polyglot fixture)', () => {
         const h = buildHierarchy(graph, { systemName: 'polyglot', packageMarkers: d.packageMarkers, manifests });
 
         const packages = Object.fromEntries(h.nodes.filter((n) => n.kind === 'package').map((n) => [n.key, n.name]));
-        assert.deepStrictEqual(packages, { 'pkg:packages/shared': '@poly/shared', 'pkg:go': 'app', 'pkg:php': 'php', 'pkg:.': 'poly', 'pkg:rust': 'rusty-core' });
+        assert.deepStrictEqual(packages, { 'pkg:packages/shared': '@poly/shared', 'pkg:go': 'app', 'pkg:php': 'php', 'pkg:.': 'poly', 'pkg:rust': 'rusty-core',
+            // pubspec.yaml names, not folder names
+            'pkg:dart/app': 'my_app', 'pkg:dart/shared': 'shared' });
         assert.ok(h.nodes.some((n) => n.key === 'dir:jvm/src/main/java/com/acme' && n.name === 'java/com/acme'), 'chains are compressed');
         assert.strictEqual(h.nodes.filter((n) => n.kind === 'module').length, graph.nodes.length);
         assert.strictEqual(h.edges.length, graph.edges.length);

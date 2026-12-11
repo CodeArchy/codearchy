@@ -4,7 +4,7 @@ Your codebase's architecture, for you and your AI agent.
 
 `codearchy` is the command line of [CodeArchy](https://codearchy.com). It
 indexes a repository on your machine (TypeScript, JavaScript, Python, Java,
-Kotlin, Go, Rust, C#, PHP, Ruby and Lua, parsed with tree-sitter) and gives you:
+Kotlin, Go, Rust, C#, PHP, Ruby, Lua and Dart, parsed with tree-sitter) and gives you:
 
 - **The Companion** for the web app at [app.codearchy.com](https://app.codearchy.com):
   the engine runs natively here, with no size limit, live updates as you edit,

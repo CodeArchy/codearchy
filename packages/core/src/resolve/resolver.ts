@@ -12,7 +12,8 @@
  *   PHP          `use` FQNs, composer PSR-4 roots, include/require paths
  *   Go           module paths from go.mod, same-package use
  *   Rust         `mod x;`, `crate::`/`self::`/`super::` paths, workspace crates
- *   others       the language pack's `resolveImport` hook (Ruby, ...)
+ *   others       the language pack's `resolveImport` hook (Ruby, Lua, Dart, ...),
+ *                with the manifests the pack asked for (Dart's pubspec.yaml)
  *
  * Package-level imports (Java wildcards, C# usings, Go packages, same-package
  * use) are narrowed to the files whose top-level names the importing file
@@ -69,6 +70,9 @@ export class ImportResolver {
     private readonly crates = new Map<string, string>();
     private readonly crateDirs: string[] = [];
     private readonly psr4: Array<{ prefix: string; dirs: string[] }> = [];
+    private readonly manifests: Map<string, string>;
+    /** Per pack id: the manifests it declared, built on first use. */
+    private readonly packManifests = new Map<string, ReadonlyMap<string, string>>();
 
     constructor(
         analyses: Iterable<FileAnalysis>,
@@ -81,6 +85,7 @@ export class ImportResolver {
             push(this.byDir, dirname(a.filePath), a.filePath);
             this.indexDeclarations(a);
         }
+        this.manifests = manifests;
         this.loadManifests(manifests);
     }
 
@@ -126,8 +131,24 @@ export class ImportResolver {
             exists: (p) => this.files.has(p),
             join,
             dirname,
+            manifests: this.manifestsFor(pack.id, pack.manifests),
         };
         return pack.resolveImport(source, ctx).filter((p) => this.files.has(p));
+    }
+
+    /** The manifests named in a pack's `manifests`, in path order. */
+    private manifestsFor(packId: string, names: string[] = []): ReadonlyMap<string, string> {
+        let map = this.packManifests.get(packId);
+        if (!map) {
+            const wanted = new Set(names);
+            map = new Map(
+                [...this.manifests]
+                    .filter(([file]) => wanted.has(basename(file)))
+                    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+            );
+            this.packManifests.set(packId, map);
+        }
+        return map;
     }
 
     /** Dependencies that need no import: same package / namespace / Go package. */
