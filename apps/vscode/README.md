@@ -95,7 +95,7 @@ You choose what may leave your machine: **Local only** (the default; nothing lea
 ## How it works
 
 ```text
-your files ─▶ tree-sitter (11 languages, on your machine) ─▶ symbols, imports, calls
+your files ─▶ tree-sitter (12 languages, on your machine) ─▶ symbols, imports, calls
                                                                     │
          git history (blame, commits, notes) ─────────────┐         ▼
                                                           │   dependency graph
