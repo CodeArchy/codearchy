@@ -5,7 +5,7 @@ All notable changes to CodeArchy will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [2.2.4] - 2026-12-11
 
 ### Added
 
@@ -15,7 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Well-tested code is no longer called tests.** A folder or package was marked as tests when at least half its files were tests, so a library with more test files than source files (Bloc's `packages/`, 125 of 209) was left out of the Architecture view and badged TEST on the Map. Now it takes nine in ten. A folder named `test`, `spec` or `e2e` is still tests by its name.
 
-### CLI (`npx codearchy`)
+### CLI (`npx codearchy`) 0.2.4
 
 - Dart, as in the extension.
 - **Packages are named as in the extension.** `codearchy serve` (the web app's Companion) and `codearchy mcp` named each package after its folder, so a crate in `rust/` with `name = "rusty-core"` showed as `rust`, and packages in folders with the same name (such as `hooks`) were told apart only by their paths. They now take the name from `package.json`, `composer.json`, `go.mod`, `Cargo.toml` or `pubspec.yaml`.
