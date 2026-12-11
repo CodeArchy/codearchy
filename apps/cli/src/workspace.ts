@@ -139,7 +139,7 @@ export class Workspace {
         const graph = buildGraph(analyses.values(), manifests, {
             toHostPath: (p) => fromPosix(this.root, p),
         });
-        const index = new HierarchyIndex(buildHierarchy(graph, { systemName: path.basename(this.root), packageMarkers: discovery.packageMarkers }));
+        const index = new HierarchyIndex(buildHierarchy(graph, { systemName: path.basename(this.root), packageMarkers: discovery.packageMarkers, manifests }));
         const flows = new FlowIndex(analyses, index);
         const languageCounts: Record<string, number> = {};
         let symbols = 0;

@@ -7,6 +7,15 @@ export const GOLDEN_POLYGLOT = {
         "cs/Billing/Invoice.cs",
         "cs/Billing/Refund.cs",
         "cs/Orders/OrderService.cs",
+        "dart/app/lib/main.dart",
+        "dart/app/lib/src/platform/io.dart",
+        "dart/app/lib/src/platform/stub.dart",
+        "dart/app/lib/src/router.dart",
+        "dart/app/lib/src/widgets/button.dart",
+        "dart/app/test/router_test.dart",
+        "dart/shared/lib/models.dart",
+        "dart/shared/lib/src/user.dart",
+        "dart/shared/lib/src/user.g.dart",
         "go/cmd/server/main.go",
         "go/internal/store/helper.go",
         "go/internal/store/other.go",
@@ -53,6 +62,14 @@ export const GOLDEN_POLYGLOT = {
     ],
     "edges": [
         "cs/Orders/OrderService.cs -> cs/Billing/Invoice.cs",
+        "dart/app/lib/main.dart -> dart/app/lib/src/router.dart",
+        "dart/app/lib/main.dart -> dart/shared/lib/models.dart",
+        "dart/app/lib/src/router.dart -> dart/app/lib/src/platform/io.dart",
+        "dart/app/lib/src/router.dart -> dart/app/lib/src/platform/stub.dart",
+        "dart/app/lib/src/router.dart -> dart/app/lib/src/widgets/button.dart",
+        "dart/app/test/router_test.dart -> dart/app/lib/src/router.dart",
+        "dart/shared/lib/models.dart -> dart/shared/lib/src/user.dart",
+        "dart/shared/lib/src/user.dart -> dart/shared/lib/src/user.g.dart",
         "go/cmd/server/main.go -> go/internal/store/store.go",
         "go/internal/store/helper.go -> go/internal/store/store.go",
         "jvm/src/main/java/com/acme/orders/OrderService.java -> jvm/src/main/java/com/acme/orders/OrderRepo.java",
@@ -85,5 +102,5 @@ export const GOLDEN_POLYGLOT = {
         "web/src/index.ts -> web/src/ui/Button.tsx",
         "web/src/legacy.cjs -> web/src/lib/util.ts"
     ],
-    "symbols": 54
+    "symbols": 63
 };

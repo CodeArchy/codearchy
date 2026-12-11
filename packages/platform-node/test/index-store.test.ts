@@ -78,7 +78,10 @@ describeSqlite('IndexStore (node:sqlite)', () => {
             expect.arrayContaining(['jvm/src/main/java/com/acme/orders/OrderService.java#OrderService', 'cs/Orders/OrderService.cs#OrderService'])
         );
         expect(hits[0].container).toBeNull(); // top-level types rank before members
-        expect(store.searchSymbols('%_')).toEqual([]); // LIKE wildcards are escaped / stripped
+        // LIKE wildcards are escaped / stripped: `%` matches nothing, and `_` is a
+        // literal prefix (only Dart's generated `_$UserToJson`), not "any character".
+        expect(store.searchSymbols('%')).toEqual([]);
+        expect(store.searchSymbols('%_').map((h) => h.name)).toEqual(['_$UserToJson']);
 
         store.remove('web/src/index.ts');
         expect(store.loadAnalyses().has('web/src/index.ts')).toBe(false);

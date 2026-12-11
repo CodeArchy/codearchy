@@ -49,7 +49,7 @@ Every codebase has a map in someone's head. CodeArchy draws it from the code, ke
 | **In your editor** | A status bar entry and a CodeLens show where the current file sits; **Reveal in Map** from the editor or the Explorer. |
 | **Voice** | Tours and answers read aloud by Kokoro, a neural voice that runs on your machine, or by your system's voice. |
 
-Languages: **TypeScript, JavaScript, Python, Java, Kotlin, Go, Rust, C#, PHP, Ruby and Lua**, parsed with tree-sitter, with each ecosystem's imports resolved. Flows recognise Express, NestJS, Fastify, Koa, Hono, Next.js, SvelteKit, FastAPI, Flask, Django, Celery, Spring, ASP.NET, gin, net/http, cobra, Laravel, Rails and more.
+Languages: **TypeScript, JavaScript, Python, Java, Kotlin, Go, Rust, C#, PHP, Ruby, Lua and Dart**, parsed with tree-sitter, with each ecosystem's imports resolved. Flows recognise Express, NestJS, Fastify, Koa, Hono, Next.js, SvelteKit, FastAPI, Flask, Django, Celery, Spring, ASP.NET, gin, net/http, cobra, Laravel, Rails and more.
 
 ## Get started
 

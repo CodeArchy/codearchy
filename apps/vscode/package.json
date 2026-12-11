@@ -173,7 +173,8 @@
                         "csharp",
                         "php",
                         "ruby",
-                        "lua"
+                        "lua",
+                        "dart"
                     ],
                     "description": "Languages to include in architecture analysis.",
                     "items": {
@@ -189,7 +190,8 @@
                             "csharp",
                             "php",
                             "ruby",
-                            "lua"
+                            "lua",
+                            "dart"
                         ]
                     }
                 },

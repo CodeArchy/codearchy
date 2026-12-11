@@ -1,0 +1,4 @@
+# The package name is what `package:` imports use, not the folder name.
+name: "shared"
+environment:
+  sdk: ^3.5.0

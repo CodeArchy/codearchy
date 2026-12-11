@@ -55,6 +55,12 @@ export interface ResolveContext {
     join(...parts: string[]): string | undefined;
     /** "a/b/c.rb" → "a/b"; "c.rb" → "". */
     dirname(path: string): string;
+    /**
+     * The workspace's manifests named in the pack's `manifests`, as path →
+     * text ("app/pubspec.yaml" → "name: app ..."). The same map on every call
+     * of one resolve pass, so a pack can parse it once and cache by it.
+     */
+    manifests: ReadonlyMap<string, string>;
 }
 
 export interface LanguagePack {
@@ -85,6 +91,12 @@ export interface LanguagePack {
      * the import is external (a gem, a system library).
      */
     resolveImport?(source: string, ctx: ResolveContext): string[];
+    /**
+     * File names of project manifests `resolveImport` reads (Dart:
+     * `pubspec.yaml`). Hosts read every file with one of these names and pass
+     * them in `ResolveContext.manifests`.
+     */
+    manifests?: string[];
     /**
      * A small snippet the query must match: the conformance suite parses it on
      * every platform to prove the grammar loads and the query compiles.

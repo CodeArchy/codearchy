@@ -59,6 +59,15 @@ describe('codearchy mcp (in process, polyglot fixture)', () => {
         expect(json.index.files).toBeGreaterThan(20);
     });
 
+    it('names packages from their manifests, not their folders', async () => {
+        // Cargo.toml `name = "rusty-core"`, pubspec.yaml `name: my_app`: the folders are rust/ and dart/app/.
+        for (const [key, name] of [['pkg:rust', 'rusty-core'], ['pkg:dart/app', 'my_app'], ['pkg:dart/shared', 'shared']]) {
+            const { error, json } = await session.call('get_node', { key });
+            expect(error).toBe(false);
+            expect(json.node ?? json).toMatchObject({ key, name });
+        }
+    });
+
     it('says in the overview who wrote the code and how many people hold it, without naming anyone', async () => {
         const { json } = await session.call('overview');
         const a = json.authorship;

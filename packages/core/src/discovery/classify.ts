@@ -4,7 +4,7 @@
  * a directory walk, a dropped folder, a zip) as workspace-relative POSIX paths.
  */
 import { compileGlobs } from '../util/glob.js';
-import { getPackForExtension } from '../languages/index.js';
+import { getPackForExtension, PACK_MANIFEST_FILES } from '../languages/index.js';
 import { basename, extname } from '../util/posixPath.js';
 
 export const DEFAULT_EXCLUDE_PATTERNS = [
@@ -23,7 +23,10 @@ export const DEFAULT_EXCLUDE_PATTERNS = [
     '**/*.min.js',
 ];
 
-/** Project manifests the import resolver reads (module roots, path aliases). */
+/**
+ * Project manifests the import resolver reads (module roots, path aliases).
+ * Language packs add their own through `manifests` (see `isManifest`).
+ */
 export const MANIFEST_FILES = new Set(['package.json', 'tsconfig.json', 'jsconfig.json', 'go.mod', 'Cargo.toml', 'composer.json']);
 
 /**
@@ -33,6 +36,7 @@ export const MANIFEST_FILES = new Set(['package.json', 'tsconfig.json', 'jsconfi
 const PACKAGE_MARKER_FILES = new Set([
     'package.json', 'go.mod', 'Cargo.toml', 'composer.json',
     'pyproject.toml', 'setup.py', 'setup.cfg', 'pom.xml', 'build.gradle', 'build.gradle.kts', 'Gemfile',
+    'pubspec.yaml',
 ]);
 
 export function isPackageMarker(name: string): boolean {
@@ -40,7 +44,7 @@ export function isPackageMarker(name: string): boolean {
 }
 
 export function isManifest(name: string): boolean {
-    return MANIFEST_FILES.has(name) || /^(tsconfig|jsconfig)\..+\.json$/.test(name);
+    return MANIFEST_FILES.has(name) || PACK_MANIFEST_FILES.has(name) || /^(tsconfig|jsconfig)\..+\.json$/.test(name);
 }
 
 export const TOURS_DIR = '.codearchy/tours';

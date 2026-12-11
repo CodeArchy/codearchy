@@ -66,6 +66,12 @@
             "version": "0.4.1",
             "integrity": "sha512-EwagFaU6ZveVk18/Y8qUhZkkiBKnQ7dSCHbm//TUroLVKy3i1rOYGy/cNHtSkAb1eDvS1HhCLybH2S541Cya/g==",
             "files": ["tree-sitter-lua.wasm"]
+        },
+        {
+            "package": "tree-sitter-dart-orchard",
+            "version": "0.7.1",
+            "integrity": "sha512-105bvfUGTNig4ETQg2xIafyEYP4na++9JPjN8/lF8kYheI9ocRcZJNjtcHsueQ9TvUfiDLoaUTlcKm3DOPXspw==",
+            "files": ["tree-sitter-dart_orchard.wasm"]
         }
     ]
 }

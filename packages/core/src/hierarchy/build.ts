@@ -464,5 +464,11 @@ function packageName(root: string, options: HierarchyOptions): string {
             }
         }
     }
+    const pubspec = read('pubspec.yaml');
+    if (pubspec) {
+        // A top-level (unindented) `name: my_app` line.
+        const m = pubspec.match(/^name:[ \t]*["']?([A-Za-z0-9_]+)/m);
+        if (m) return m[1];
+    }
     return root ? basename(root) : options.systemName;
 }
