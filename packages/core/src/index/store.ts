@@ -16,7 +16,7 @@ import { contentHash } from '../util/hash.js';
 export const SCHEMA_VERSION = 2;
 
 /** Bump when extraction logic changes in ways the queries don't capture. */
-const EXTRACTOR_REVISION = 3;
+const EXTRACTOR_REVISION = 4;
 
 /**
  * Identifies the extractor that produced stored facts: changing any language

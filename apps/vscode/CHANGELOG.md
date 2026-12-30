@@ -5,6 +5,12 @@ All notable changes to CodeArchy will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- **Flows recognise CodeIgniter 4 routes.** Routes in `Config/Routes.php`, the app's or a module's, now appear in Flows, in the extension and the CLI: `get`, `post` and the other verbs, `add`, `match`, `view` and `cli`, with the path and namespace of the groups they are in. Each one leads to the method of the controller it names, so `Users::index` and `Admin\Users::index` are told apart. `resource` and `presenter` are listed as one entry each, without a handler. CodeIgniter 3 routes are not recognised yet.
+
 ## [2.2.4] - 2026-12-11
 
 ### Added

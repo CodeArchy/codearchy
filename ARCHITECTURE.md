@@ -349,9 +349,9 @@ engine finds them in three steps, all deterministic and all in `core`
    language finds:
    - HTTP routes: Express, Koa, Hono, Fastify, NestJS, FastAPI, Flask, Django,
      Spring, ASP.NET, net/http, gin, echo, chi, Actix, Axum, Laravel, Symfony,
-     Rails and Sinatra.
+     CodeIgniter 4, Rails and Sinatra.
    - CLI commands: commander, yargs, click, typer, argparse, cobra, picocli,
-     Laravel, Symfony and Thor. VS Code commands count here too.
+     Laravel, Symfony, CodeIgniter 4 and Thor. VS Code commands count here too.
    - Jobs and listeners: Celery, Sidekiq, BullMQ, Spring `@Scheduled` and the
      Kafka/Rabbit listeners, Nest events, Azure Functions and hosted services.
      MCP tools count here too.
