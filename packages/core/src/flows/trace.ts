@@ -66,7 +66,7 @@ const AMBIGUOUS = new Set(
 const SAMPLE = /(?:^|\/)(?:fixtures?|examples?|samples?|testdata|demo)\//;
 
 /** Languages whose code can call each other's functions directly. */
-const FAMILY: Record<string, string> = { typescript: 'js', javascript: 'js', java: 'jvm', kotlin: 'jvm' };
+const FAMILY: Record<string, string> = { typescript: 'js', javascript: 'js', java: 'jvm', kotlin: 'jvm', c: 'c', cpp: 'c' };
 const family = (language: string | undefined) => (language ? (FAMILY[language] ?? language) : '');
 
 interface SinkRule {

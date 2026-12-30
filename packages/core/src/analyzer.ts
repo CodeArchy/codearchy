@@ -6,7 +6,7 @@ import type { FileAnalysis } from '@codearchy/protocol';
 import { analyzeWithRegex } from './extract/regex.js';
 import { TreeSitterExtractor } from './extract/treeSitter.js';
 import { enrich } from './flows/enrich.js';
-import { getPackForExtension } from './languages/index.js';
+import { getPackForExtension, getPackForFile } from './languages/index.js';
 import type { FileSystemPort, Logger, ParserRuntime } from './ports.js';
 import { contentHash } from './util/hash.js';
 import { extname } from './util/posixPath.js';
@@ -76,8 +76,7 @@ export class Analyzer {
 
     /** Undefined for unsupported, oversized, binary or unreadable files. */
     async analyzeFile(path: string, source?: string): Promise<FileAnalysis | undefined> {
-        const pack = getPackForExtension(extname(path));
-        if (!pack) return undefined;
+        if (!getPackForExtension(extname(path))) return undefined;
         if (source === undefined) {
             const stat = await this.options.fs.stat(path);
             if (!stat?.isFile || stat.size > this.options.maxFileSize) return undefined;
@@ -85,6 +84,8 @@ export class Analyzer {
             if (source === undefined) return undefined;
         }
         if (source.length > this.options.maxFileSize || source.includes('\u0000')) return undefined;
+        const pack = getPackForFile(extname(path), source);
+        if (!pack) return undefined;
 
         if (this.extractor) {
             try {

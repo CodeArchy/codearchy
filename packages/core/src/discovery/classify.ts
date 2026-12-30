@@ -4,7 +4,7 @@
  * a directory walk, a dropped folder, a zip) as workspace-relative POSIX paths.
  */
 import { compileGlobs } from '../util/glob.js';
-import { getPackForExtension, PACK_MANIFEST_FILES } from '../languages/index.js';
+import { isExtensionIncluded, PACK_MANIFEST_FILES } from '../languages/index.js';
 import { basename, extname } from '../util/posixPath.js';
 
 export const DEFAULT_EXCLUDE_PATTERNS = [
@@ -98,8 +98,7 @@ export function classifyFiles(relativePaths: Iterable<string>, options: Discover
             manifests.push(p);
             continue;
         }
-        const pack = getPackForExtension(extname(p));
-        if (pack && languages.has(pack.id)) sources.push(p);
+        if (isExtensionIncluded(extname(p), languages)) sources.push(p);
     }
     sources.sort();
     packageMarkers.sort();

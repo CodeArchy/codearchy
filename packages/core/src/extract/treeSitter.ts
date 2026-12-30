@@ -56,7 +56,9 @@ export class TreeSitterExtractor {
     async analyze(source: string, filePath: string, pack: LanguagePack): Promise<FileAnalysis | undefined> {
         const grammar = await this.loadGrammar(pack, grammarFor(pack, extname(filePath)));
         if (!grammar) return undefined;
-        const tree = this.runtime.parse(grammar.language, source);
+        const prepared = pack.prepare?.(source) ?? source;
+        // A rewrite that moved anything would put every symbol on the wrong line.
+        const tree = this.runtime.parse(grammar.language, prepared.length === source.length ? prepared : source);
         if (!tree) return undefined;
         try {
             return this.extract(tree.rootNode, filePath, pack, grammar.query);
@@ -124,7 +126,9 @@ export class TreeSitterExtractor {
             }
 
             if (defCapture && nameNode) {
-                const def: RawDef = { kind: defCapture.kind, node: defCapture.node, name: cleanName(nameNode.text) };
+                const refined = pack.refine && defCapture.kind !== 'impl' ? pack.refine({ ...defCapture, nameNode }) : { kind: defCapture.kind, name: nameNode.text };
+                if (!refined) continue;
+                const def: RawDef = { kind: refined.kind, node: defCapture.node, name: cleanName(refined.name) };
                 const existing = defIndex.get(def.node.id);
                 if (existing === undefined) {
                     defIndex.set(def.node.id, defs.length);
@@ -166,6 +170,7 @@ export class TreeSitterExtractor {
 
     private buildSymbols(defs: RawDef[], pack: LanguagePack, filePath: string, exportNames: Set<string>): SymbolInfo[] {
         const containerKinds = containerKindsOf(pack);
+        const groupKinds = pack.groupKinds ?? [];
         // Outer definitions first, so a stack walk yields each def's container.
         defs.sort((a, b) => a.node.startIndex - b.node.startIndex || b.node.endIndex - a.node.endIndex);
 
@@ -179,7 +184,10 @@ export class TreeSitterExtractor {
 
             let kind = def.kind;
             let container: string | undefined;
-            if (parent) {
+            const grouped = !!parent && groupKinds.includes(parent.kind);
+            if (parent && grouped) {
+                container = (kind === 'method' && pack.containerName?.(def.node)) || parent.name;
+            } else if (parent) {
                 if (!containerKinds.includes(parent.kind)) continue; // local to a function / module body
                 // Fields and nested aliases are dropped, unless the kind is itself a container (Ruby's nested modules).
                 if (TOP_LEVEL_ONLY.includes(kind) && kind !== 'function' && !containerKinds.includes(kind)) continue;

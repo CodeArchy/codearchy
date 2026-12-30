@@ -174,7 +174,9 @@
                         "php",
                         "ruby",
                         "lua",
-                        "dart"
+                        "dart",
+                        "c",
+                        "cpp"
                     ],
                     "description": "Languages to include in architecture analysis.",
                     "items": {
@@ -191,7 +193,9 @@
                             "php",
                             "ruby",
                             "lua",
-                            "dart"
+                            "dart",
+                            "c",
+                            "cpp"
                         ]
                     }
                 },

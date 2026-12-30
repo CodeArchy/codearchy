@@ -34,7 +34,7 @@ import {
     buildHierarchy,
     classifyFiles,
     compileGlobs,
-    getPackForExtension,
+    isExtensionIncluded,
     isManifest,
     posixPath,
     readManifests,
@@ -228,8 +228,7 @@ export class AnalysisPipeline {
         const relevant = (p: string): 'source' | 'manifest' | undefined => {
             if (isExcluded(p) || p.split('/').includes('.git')) return undefined;
             if (isManifest(posixPath.basename(p))) return 'manifest';
-            const pack = getPackForExtension(posixPath.extname(p));
-            return pack && languages.has(pack.id) ? 'source' : undefined;
+            return isExtensionIncluded(posixPath.extname(p), languages) ? 'source' : undefined;
         };
 
         // Authored tours: keep the list current (a deleted folder takes its tours with it); content is read when asked for.

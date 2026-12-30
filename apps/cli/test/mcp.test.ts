@@ -110,8 +110,12 @@ describe('codearchy mcp (in process, polyglot fixture)', () => {
     it('lists entrypoints and traces one', async () => {
         const list = await session.call('find_flows', { kind: 'main' });
         expect(list.error).toBe(false);
-        expect(list.json.results).toEqual([expect.objectContaining({ kind: 'main', label: 'main', framework: 'go', at: 'go/cmd/server/main.go:8' })]);
-        const flow = await session.call('find_flows', { id: list.json.results[0].id });
+        expect(list.json.results.map((r: { framework: string; at: string }) => `${r.framework} ${r.at}`)).toEqual([
+            'c c/src/main.c:5', 'c c/tools/dump.c:4', 'c cpp/src/main.cpp:3', 'go go/cmd/server/main.go:8',
+        ]);
+        const go = list.json.results.find((r: { framework: string }) => r.framework === 'go');
+        expect(go).toMatchObject({ kind: 'main', label: 'main' });
+        const flow = await session.call('find_flows', { id: go.id });
         expect(flow.json).toMatchObject({ label: 'main', declaredAt: 'go/cmd/server/main.go:8' });
         expect(flow.json.steps[0]).toMatchObject({ step: 0, name: 'main', key: 'sym:go/cmd/server/main.go#main' });
         expect(await session.call('find_flows', { id: 'flow:nope' })).toMatchObject({ error: true, json: { error: expect.stringMatching(/No flow/) } });

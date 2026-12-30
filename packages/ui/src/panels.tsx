@@ -37,7 +37,7 @@ export function Breadcrumb(props: { items: Array<{ key: string; name: string }>;
 /** A dot per language (colour is decoration: the file name carries the extension). */
 const LANGUAGE_DOT: Record<string, string> = {
     typescript: '#3178c6', tsx: '#3178c6', javascript: '#e8c33a', jsx: '#e8c33a', python: '#4b8bbe', go: '#00add8', rust: '#dea584',
-    java: '#e76f00', kotlin: '#a97bff', csharp: '#68217a', 'c#': '#68217a', php: '#777bb4', ruby: '#cc342d',
+    java: '#e76f00', kotlin: '#a97bff', csharp: '#68217a', 'c#': '#68217a', php: '#777bb4', ruby: '#cc342d', c: '#7a8b99', cpp: '#f34b7d',
 };
 
 const NAV_ICON: Record<string, IconName> = { system: 'map', package: 'boxes', component: 'layers', module: 'file', symbol: 'code' };

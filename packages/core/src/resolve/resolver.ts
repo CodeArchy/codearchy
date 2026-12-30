@@ -63,6 +63,8 @@ export class ImportResolver {
     private readonly topNames = new Map<string, Set<string>>();
     private readonly typeIndex = new Map<string, string[]>();
     private readonly namespaceIndex = new Map<string, string[]>();
+    /** Files by file name, built on first use. */
+    private byName?: Map<string, string[]>;
     private pythonSuffixIndex?: Map<string, string[]>;
     private readonly tsConfigs: TsConfig[] = [];
     private readonly jsPackages: JsPackage[] = [];
@@ -129,11 +131,20 @@ export class ImportResolver {
         const ctx: ResolveContext = {
             fromFile: from.filePath,
             exists: (p) => this.files.has(p),
+            filesNamed: (name) => this.filesNamed(name),
             join,
             dirname,
             manifests: this.manifestsFor(pack.id, pack.manifests),
         };
         return pack.resolveImport(source, ctx).filter((p) => this.files.has(p));
+    }
+
+    private filesNamed(name: string): readonly string[] {
+        if (!this.byName) {
+            this.byName = new Map();
+            for (const file of [...this.files].sort()) push(this.byName, basename(file), file);
+        }
+        return this.byName.get(name) ?? [];
     }
 
     /** The manifests named in a pack's `manifests`, in path order. */

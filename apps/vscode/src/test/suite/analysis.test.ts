@@ -60,7 +60,7 @@ suite('CodeArchy — Analysis in the extension host', function () {
         assert.ok(meta, 'analyzeWorkspace should return graph metadata');
         assert.ok(meta.fileCount >= 30, `expected the fixture's files, got ${meta.fileCount}`);
         assert.strictEqual(meta.parserStats?.regex, 0, 'no file should need the regex fallback');
-        assert.strictEqual(meta.languages.length, 12);
+        assert.strictEqual(meta.languages.length, 14);
 
         const graph = api.getGraph()!;
         const has = (s: string, t: string) => graph.edges.some((e) => e.source === s && e.target === t);
@@ -70,6 +70,8 @@ suite('CodeArchy — Analysis in the extension host', function () {
         assert.ok(has('rb/bin/run.rb', 'rb/lib/billing.rb'), 'Ruby resolves through its pack hook');
         assert.ok(has('lua/main.lua', 'lua/app/router.lua'), 'Lua resolves through its pack hook');
         assert.ok(has('dart/app/lib/main.dart', 'dart/shared/lib/models.dart'), 'Dart resolves package: imports through pubspec.yaml');
+        assert.ok(has('c/src/main.c', 'c/include/calc/calc.h'), 'C finds headers in include/');
+        assert.ok(has('cpp/include/shop/cart.h', 'cpp/libs/money/include/money/money.hpp'), 'C++ finds another module\'s headers');
     });
 
     test('the AI host: private by default, auto-built cards, keys in SecretStorage, tiers, and chat without a model', async () => {

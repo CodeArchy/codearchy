@@ -367,6 +367,13 @@ function codeIgniterHandler(args: string, col: number, namespace: string, ctx: C
     return /^\s{0,4}(?:static\s{1,4})?(?:function|fn)\b/.test(args) ? { to: 'inline', col } : { to: 'none' };
 }
 
+const C_RULES: Rule[] = [
+    (line) =>
+        /^(?:int|void|auto)\s{1,4}main\s{0,4}\([^;{]{0,200}(?:\{.{0,400})?$/.test(line)
+            ? { kind: 'main', framework: 'c', label: 'main', bind: { to: 'named', name: 'main' } }
+            : undefined,
+];
+
 const PHP_RULES: Rule[] = [
     // CodeIgniter 4: `$routes->get('users/(:num)', 'Users::show/$1')`, inside `$routes->group('admin', …)`.
     (line, ctx) => {
@@ -487,6 +494,8 @@ const RULES: Record<string, Rule[]> = {
     csharp: CS_RULES,
     go: GO_RULES,
     rust: RUST_RULES,
+    c: C_RULES,
+    cpp: C_RULES,
     php: PHP_RULES,
     ruby: RUBY_RULES,
 };

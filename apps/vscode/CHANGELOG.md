@@ -11,6 +11,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Authorship recognises Kiro, Junie, Augment and Qodo.** Commits with their co-author lines, such as `Co-authored-by: Kiro <noreply@kiro.dev>`, `Junie <junie@jetbrains.com>` or `Augment <noreply@augmentcode.com>`, now count as written by them, in the extension and the CLI. So do review suggestions from `qodo-code-review[bot]` that you accepted. Before, they counted as unknown, so your numbers may change where these tools were used. People called Kiro or Junie still count as people ([#81](https://github.com/CodeArchy/codearchy/issues/81)).
 - **Flows recognise CodeIgniter 4 routes.** Routes in `Config/Routes.php`, the app's or a module's, now appear in Flows, in the extension and the CLI: `get`, `post` and the other verbs, `add`, `match`, `view` and `cli`, with the path and namespace of the groups they are in. Each one leads to the method of the controller it names, so `Users::index` and `Admin\Users::index` are told apart. `resource` and `presenter` are listed as one entry each, without a handler. CodeIgniter 3 routes are not recognised yet.
+- **C.** `.c` and `.h` files are now analysed, in the extension and the CLI: functions, structs, unions, enums, typedefs and file-level variables. `static` ones are private to their file. Prototypes and `extern` declarations are left out, so each function appears once, where it is written. `#include "x.h"` is looked up beside the file, then in the `include/`, `inc/` and `src/` folders above it, then in other modules; `#include <x.h>` is found when it is one of your own headers. `main` starts a flow ([#82](https://github.com/CodeArchy/codearchy/issues/82)).
+- **C++.** `.cpp`, `.cc`, `.cxx`, `.hpp`, `.hh` and `.hxx` files too: everything C has, plus classes with their methods (also those written outside the class, as `void Foo::bar()`), namespaces and `using` aliases. A `.h` file counts as C++ when its content is C++, and as C otherwise. Constructors, destructors and operators are left out. Export macros such as `class MYLIB_API Foo` are understood ([#83](https://github.com/CodeArchy/codearchy/issues/83)).
+
+### CLI (`npx codearchy`) 0.2.5
+
+- CodeIgniter 4 routes, C and C++, as in the extension.
+- **No more hangs on Node 23.** Reading a codebase could stop forever while the parsers were loading. Node 22 and 24 were not affected.
 
 ## [2.2.4] - 2026-12-11
 

@@ -20,6 +20,8 @@
         "test:unit": "vitest run"
     },
     "dependencies": {
+        "@codearchy/lang-c": "workspace:*",
+        "@codearchy/lang-cpp": "workspace:*",
         "@codearchy/lang-csharp": "workspace:*",
         "@codearchy/lang-dart": "workspace:*",
         "@codearchy/lang-go": "workspace:*",

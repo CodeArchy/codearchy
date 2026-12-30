@@ -25,6 +25,7 @@ export {
     DEFAULT_LANGUAGE_IDS,
     LANGUAGE_EXTENSIONS,
     getPackForExtension,
+    isExtensionIncluded,
     getPackById,
     getLanguageFromExtension,
     grammarFor,
