@@ -4,6 +4,17 @@
  */
 export const GOLDEN_POLYGLOT = {
     "files": [
+        "c/include/calc/calc.h",
+        "c/include/calc/types.h",
+        "c/src/calc.c",
+        "c/src/main.c",
+        "c/src/util/str.c",
+        "c/src/util/str.h",
+        "c/tools/dump.c",
+        "cpp/include/shop/cart.h",
+        "cpp/libs/money/include/money/money.hpp",
+        "cpp/src/cart.cc",
+        "cpp/src/main.cpp",
         "cs/Billing/Invoice.cs",
         "cs/Billing/Refund.cs",
         "cs/Orders/OrderService.cs",
@@ -61,6 +72,15 @@ export const GOLDEN_POLYGLOT = {
         "web/src/ui/Button.tsx"
     ],
     "edges": [
+        "c/include/calc/calc.h -> c/include/calc/types.h",
+        "c/src/calc.c -> c/include/calc/calc.h",
+        "c/src/main.c -> c/include/calc/calc.h",
+        "c/src/main.c -> c/src/util/str.h",
+        "c/src/util/str.c -> c/src/util/str.h",
+        "c/tools/dump.c -> c/src/util/str.h",
+        "cpp/include/shop/cart.h -> cpp/libs/money/include/money/money.hpp",
+        "cpp/src/cart.cc -> cpp/include/shop/cart.h",
+        "cpp/src/main.cpp -> cpp/include/shop/cart.h",
         "cs/Orders/OrderService.cs -> cs/Billing/Invoice.cs",
         "dart/app/lib/main.dart -> dart/app/lib/src/router.dart",
         "dart/app/lib/main.dart -> dart/shared/lib/models.dart",
@@ -102,5 +122,5 @@ export const GOLDEN_POLYGLOT = {
         "web/src/index.ts -> web/src/ui/Button.tsx",
         "web/src/legacy.cjs -> web/src/lib/util.ts"
     ],
-    "symbols": 63
+    "symbols": 77
 };

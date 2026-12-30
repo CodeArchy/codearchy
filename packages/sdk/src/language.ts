@@ -53,6 +53,8 @@ export interface ResolveContext {
     exists(path: string): boolean;
     /** Joins and normalises segments; undefined when the result leaves the workspace. */
     join(...parts: string[]): string | undefined;
+    /** Indexed files with this file name, in any folder, in path order (for include paths no manifest lists). */
+    filesNamed(name: string): readonly string[];
     /** "a/b/c.rb" → "a/b"; "c.rb" → "". */
     dirname(path: string): string;
     /**
@@ -67,6 +69,11 @@ export interface LanguagePack {
     id: string;
     displayName: string;
     extensions: string[];
+    /**
+     * Extensions another pack owns that this one takes when a file's content
+     * says so: `.h` is C's, and C++'s when `when(source)` is true.
+     */
+    claims?: { extensions: string[]; when(source: string): boolean };
     /** Grammar file in the parsers/ directory. */
     grammar: string;
     /** Per-extension grammar overrides (e.g. `.tsx`). */
@@ -74,6 +81,22 @@ export interface LanguagePack {
     query: string;
     /** Definition kinds that can own members (methods, nested types). */
     containerKinds?: DefKind[];
+    /**
+     * Container kinds that only group (C++ namespaces): a function inside one
+     * stays a function, and its variables and types are kept.
+     */
+    groupKinds?: DefKind[];
+    /**
+     * Rewrites the source before it is parsed, for syntax the grammar can't
+     * read (C macros). Must keep every character's position: blank, don't cut.
+     */
+    prepare?(source: string): string;
+    /**
+     * The final name and kind of a captured definition, when the query can only
+     * point near them (a C declarator nests: `**(*f)(int)`). `nameNode` is the
+     * @name capture. Undefined drops it (C's `extern int x;` defines nothing).
+     */
+    refine?(def: { node: SyntaxNode; nameNode: SyntaxNode; kind: DefKind }): { name: string; kind: DefKind } | undefined;
     isExported(def: DefContext): boolean;
     /** Specifier/default/namespace details for an import statement. */
     importDetails?(stmt: SyntaxNode): ImportDetails;
@@ -81,7 +104,7 @@ export interface LanguagePack {
     importsFromStatement?(stmt: SyntaxNode): string[];
     /** Rewrites one captured specifier into one or more specifiers. */
     expandImport?(source: string, stmt: SyntaxNode | undefined): string[];
-    /** Container for definitions that aren't lexically nested (Go methods). */
+    /** Container for `@def.method` definitions outside their type (Go methods, C++'s `void Foo::bar() {}`). */
     containerName?(def: SyntaxNode): string | undefined;
     /** Leaf node types collected into FileAnalysis.references. */
     referenceNodeTypes?: string[];

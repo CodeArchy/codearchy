@@ -111,6 +111,10 @@ All hooks are optional except `isExported` and `sample`:
 | `containerName(def)` | The container for methods declared outside it | Go receivers |
 | `referenceNodeTypes` | Leaf node types collected as references, used to narrow package-level imports | Ruby: `['constant']` |
 | `resolveImport(source, ctx)` | Maps a specifier to workspace files (see below) | Ruby `require` / `require_relative` |
+| `groupKinds` | Container kinds that only group: functions inside stay functions, variables and types are kept | C++ namespaces: `['module']` |
+| `refine(def)` | The final name and kind when the query can only point near them; `undefined` drops the capture | C declarators such as `*(*f)(int)`; `extern int x;` |
+| `prepare(source)` | Blanks out syntax the grammar can't read, keeping every position | C macros such as `LUA_API` |
+| `claims` | Takes a file from the pack that owns its extension, by content | C++ headers named `.h` |
 | `manifests` | File names of project manifests `resolveImport` reads, given in `ctx.manifests` | Dart: `['pubspec.yaml']` |
 
 Shared helpers live in `@codearchy/sdk`:
@@ -132,6 +136,9 @@ resolveImport(source, ctx) {
     return target && ctx.exists(target) ? [target] : [];
 }
 ```
+
+`ctx.filesNamed(name)` lists the indexed files with a file name, for languages
+whose search paths are not written down anywhere (C's include folders).
 
 Paths are workspace-relative and POSIX (`app/models/user.rb`) on every
 platform.

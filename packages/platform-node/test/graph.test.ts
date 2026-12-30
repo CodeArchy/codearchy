@@ -67,6 +67,19 @@ describe('Dependency graph (polyglot fixture)', () => {
         assert.deepStrictEqual(edgesFrom(graph, 'dart/shared/lib/src/user.g.dart'), []);
     });
 
+    test('C and C++ (pack resolveImport hook): beside the file, include/ folders, another module; libraries are external', () => {
+        assert.deepStrictEqual(edgesFrom(graph, 'c/src/main.c'), ['c/include/calc/calc.h', 'c/src/util/str.h']);
+        assert.deepStrictEqual(edgesFrom(graph, 'c/src/calc.c'), ['c/include/calc/calc.h']);
+        assert.deepStrictEqual(edgesFrom(graph, 'c/include/calc/calc.h'), ['c/include/calc/types.h']);
+        assert.deepStrictEqual(edgesFrom(graph, 'c/tools/dump.c'), ['c/src/util/str.h']); // <zlib.h> is external
+        assert.deepStrictEqual(edgesFrom(graph, 'cpp/src/main.cpp'), ['cpp/include/shop/cart.h']);
+        assert.deepStrictEqual(edgesFrom(graph, 'cpp/src/cart.cc'), ['cpp/include/shop/cart.h']);
+        assert.deepStrictEqual(edgesFrom(graph, 'cpp/include/shop/cart.h'), ['cpp/libs/money/include/money/money.hpp']);
+        // .h goes by content.
+        const language = (id: string) => graph.nodes.find((n) => n.id === id)?.metadata.language;
+        assert.deepStrictEqual([language('c/include/calc/calc.h'), language('cpp/include/shop/cart.h')], ['c', 'cpp']);
+    });
+
     test('TypeScript: relative, tsconfig paths, workspace package, ESM .js → .ts', () => {
         assert.deepStrictEqual(edgesFrom(graph, 'web/src/index.ts'), [
             'packages/shared/src/index.ts',

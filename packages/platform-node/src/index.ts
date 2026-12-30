@@ -156,12 +156,26 @@ export interface NodeParserOptions {
     runtimeWasmPath?: string;
 }
 
+/**
+ * Keeps the event loop busy while `work` runs. When the loop is otherwise idle,
+ * Node 23 can block forever waiting for WebAssembly's background compilation
+ * (seen on 23.7, most often with the large C++ grammar; not on 22 or 24).
+ */
+async function withLiveLoop<T>(work: () => Promise<T>): Promise<T> {
+    const timer = setInterval(() => undefined, 50);
+    try {
+        return await work();
+    } finally {
+        clearInterval(timer);
+    }
+}
+
 /** A ParserRuntime reading wasm files from disk, or undefined if the runtime can't load. */
 export async function createNodeParserRuntime(options: NodeParserOptions = {}, log?: Logger): Promise<ParserRuntime | undefined> {
     const grammarDir = options.grammarDir ?? defaultGrammarDir();
     const runtimeWasmPath = options.runtimeWasmPath ?? defaultRuntimeWasmPath();
     try {
-        return await createTreeSitterRuntime({
+        const runtime = await withLiveLoop(() => createTreeSitterRuntime({
             runtimeWasm: async () => new Uint8Array(await fs.promises.readFile(runtimeWasmPath)),
             grammar: async (file) => {
                 if (path.basename(file) !== file) return undefined; // file names only
@@ -171,7 +185,8 @@ export async function createNodeParserRuntime(options: NodeParserOptions = {}, l
                     return undefined;
                 }
             },
-        });
+        }));
+        return { ...runtime, loadLanguage: (file) => withLiveLoop(() => runtime.loadLanguage(file)) };
     } catch (err) {
         log?.(`tree-sitter runtime unavailable: ${(err as Error).message}`);
         return undefined;

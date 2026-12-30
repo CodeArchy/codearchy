@@ -16,6 +16,8 @@ import typescript from '@codearchy/lang-typescript';
 import ruby from '@codearchy/lang-ruby';
 import lua from '@codearchy/lang-lua';
 import dart from '@codearchy/lang-dart';
+import c from '@codearchy/lang-c';
+import cpp from '@codearchy/lang-cpp';
 // new:language — imports above this line
 
 export { expandRustUse } from '@codearchy/lang-rust';
@@ -35,6 +37,8 @@ export const LANGUAGE_PACKS: LanguagePack[] = [
     ruby,
     lua,
     dart,
+    c,
+    cpp,
     // new:language — packs above this line
 ];
 
@@ -54,6 +58,18 @@ export const LANGUAGE_EXTENSIONS: Record<string, string[]> = Object.fromEntries(
 
 export function getPackForExtension(ext: string): LanguagePack | undefined {
     return PACK_BY_EXTENSION.get(ext.toLowerCase());
+}
+
+/** The pack for a file: its extension's, unless another pack claims the content (a C++ `.h`). */
+export function getPackForFile(ext: string, source: string): LanguagePack | undefined {
+    const e = ext.toLowerCase();
+    return LANGUAGE_PACKS.find((p) => p.claims?.extensions.includes(e) && p.claims.when(source)) ?? getPackForExtension(e);
+}
+
+/** Whether files with this extension can be in one of `languages` (`.h` can be C or C++). */
+export function isExtensionIncluded(ext: string, languages: ReadonlySet<string>): boolean {
+    const e = ext.toLowerCase();
+    return LANGUAGE_PACKS.some((p) => languages.has(p.id) && (p.extensions.includes(e) || p.claims?.extensions.includes(e)));
 }
 
 export function getPackById(id: string): LanguagePack | undefined {

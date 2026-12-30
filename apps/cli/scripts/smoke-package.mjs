@@ -4,7 +4,7 @@
  * tarball into an empty folder (no workspace, no node_modules around it), then
  *   codearchy --version / --help
  *   codearchy mcp     on the polyglot fixture: initialize, then the overview tool
- *                     (55 files, all 12 languages, every file parsed with tree-sitter
+ *                     (66 files, all 14 languages, every file parsed with tree-sitter
  *                     from the packaged grammars)
  *   codearchy serve   prints its pairing link
  *
@@ -44,8 +44,8 @@ try {
     // MCP: the whole engine (discovery, tree-sitter with the packaged grammars, the hierarchy).
     const { overview, log } = await mcpOverview(bin, FIXTURE);
     const index = JSON.parse(overview).index;
-    assert.equal(index.files, 55, overview.slice(0, 600));
-    assert.equal(index.languages.length, 12, `all 12 languages: ${index.languages}`);
+    assert.equal(index.files, 66, overview.slice(0, 600));
+    assert.equal(index.languages.length, 14, `all 14 languages: ${index.languages}`);
     // Parsed with the packaged grammars, not the regex fallback.
     assert.match(log, /all with tree-sitter/, log);
 
