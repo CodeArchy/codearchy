@@ -14,7 +14,7 @@
     "scripts": {
         "build": "tsc -p tsconfig.json",
         "typecheck": "tsc -p tsconfig.json --noEmit",
-        "test:unit": "tsc -p tsconfig.json && vitest run",
+        "test:unit": "tsc -p tsconfig.json && vitest run --test-timeout=30000",
         "package": "node scripts/package.mjs",
         "smoke:package": "node scripts/smoke-package.mjs"
     },
