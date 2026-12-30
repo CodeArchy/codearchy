@@ -5,7 +5,7 @@ All notable changes to CodeArchy will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [2.2.5] - 2026-12-30
 
 ### Added
 
@@ -16,7 +16,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### CLI (`npx codearchy`) 0.2.5
 
-- CodeIgniter 4 routes, C and C++, as in the extension.
+- C, C++ and CodeIgniter 4 routes, as in the extension.
+- The same recognition of Kiro, Junie, Augment and Qodo in `codearchy authorship report`, `codearchy risk`, `codearchy serve` and `codearchy mcp`.
 - **No more hangs on Node 23.** Reading a codebase could stop forever while the parsers were loading. Node 22 and 24 were not affected.
 
 ## [2.2.4] - 2026-12-11
