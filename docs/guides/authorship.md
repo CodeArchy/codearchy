@@ -30,16 +30,16 @@ A commit counts as AI-written when git records one of these:
 - **A co-author line naming the tool:** by its account (`Copilot <…+Copilot@users.noreply.github.com>`), its no-reply
   address (`Claude <noreply@anthropic.com>`), or its name with the vendor's domain or a bot account. Coding agents:
   Claude Code, GitHub Copilot, Cursor, OpenAI Codex, Antigravity, Gemini, Aider, Devin, Jules, Windsurf, OpenHands, Amazon Q,
-  Cline, Mastra Code, OpenCode, Amp, Continue, Factory, Open SWE. AI code reviewers whose suggestions you accepted:
-  CodeRabbit, Greptile, cubic, Ellipsis, Codeflash.
+  Cline, Mastra Code, OpenCode, Amp, Kiro, Junie, Augment, Continue, Factory, Open SWE. AI code reviewers whose suggestions you accepted:
+  CodeRabbit, Greptile, Qodo, cubic, Ellipsis, Codeflash.
 - **A coding agent as the author:** `copilot-swe-agent[bot]`, `devin-ai-integration[bot]`, `factory[bot]`, …
 - **A declaration trailer:** `Assisted-by:` (the Linux kernel's convention: `Assisted-by: codex:gpt-5.5`), `Made-with: Cursor`,
   or `AI-assisted:`. A value that names a model or an agent but no tool we know counts as "an AI tool"; a person's name doesn't count.
 - **A marker the tool adds:** "Generated with Claude Code", Aider's `aider:` prefix, "Made by [Open SWE]".
 - **A link to an agent's session:** `claude.ai/code/session_…`, `chatgpt.com/codex/tasks/…`, Amp threads, OpenCode, Devin and Jules sessions.
 
-So that people are never counted as tools: names that are also people's names (Claude, Devin, Jules) need the vendor's
-domain or a bot account; names that are common words (Amp, Continue, Factory) must be the whole account name; and a
+So that people are never counted as tools: names that are also people's names (Claude, Devin, Jules, Kiro, Junie) need the vendor's
+domain, the tool's own address or a bot account; names that are common words (Amp, Continue, Factory) must be the whole account name; and a
 co-author on a tool vendor's domain counts only if it names the tool or uses a no-reply address, so the vendor's own staff
 aren't counted as their product.
 

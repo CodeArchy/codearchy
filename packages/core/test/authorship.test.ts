@@ -84,6 +84,27 @@ describe('classifyCommit', () => {
         assert.strictEqual(commit('fix\n\nCo-authored-by: Continue Agent <noreply@continue.dev>'), 'continue');
     });
 
+    test('Kiro, Junie, Augment and Qodo, by the lines they write', () => {
+        // github.com/hanthor/rune-adwaita c3b3a35250
+        assert.strictEqual(commit('feat\n\nCo-authored-by: Kiro <noreply@kiro.dev>'), 'kiro');
+        // github.com/dallay/agentsync b63065a287, github.com/elsa-workflows/elsa-foundation 32d11965f7
+        assert.strictEqual(commit('feat\n\nCo-authored-by: Junie <junie@jetbrains.com>'), 'junie');
+        assert.strictEqual(commit('feat\n\nCo-Authored-By: Junie <junie@air.dev>'), 'junie');
+        // github.com/Layer-Fi/layer-react f2dfa59411, github.com/BBoy416/WORTHYBOUND 388731c972, github.com/hoprnet/hopr-api 96d28f597b
+        assert.strictEqual(commit('feat\n\nCo-authored-by: Augment <noreply@augmentcode.com>'), 'augment');
+        assert.strictEqual(commit('feat\n\nCo-authored-by: Augment Agent <agent@augmentcode.com>'), 'augment');
+        assert.strictEqual(commit('feat\n\nCo-authored-by: Augment Tender <tender@augmentcode.com>'), 'augment');
+        // github.com/argoproj/argo-cd 0a793f5672
+        assert.strictEqual(commit('fix\n\nCo-authored-by: qodo-code-review[bot] <151058649+qodo-code-review[bot]@users.noreply.github.com>'), 'qodo');
+        // People with those names, and the vendors' own people, are not the tool.
+        assert.strictEqual(commit('feat\n\nCo-authored-by: Kiro Petrov <kiro@acme.com>'), undefined);
+        assert.strictEqual(commit('feat\n\nCo-authored-by: Junie Park <junie@acme.com>'), undefined);
+        assert.strictEqual(commit('feat\n\nCo-authored-by: Jane Doe <jane@jetbrains.com>'), undefined);
+        assert.strictEqual(commit('feat\n\nCo-authored-by: JetBrains <noreply@jetbrains.com>'), undefined);
+        assert.strictEqual(commit('feat\n\nCo-authored-by: Jane Doe <jane@augmentcode.com>'), undefined);
+        assert.strictEqual(commit('feat\n\nCo-authored-by: Jane Doe <jane@qodo.ai>'), undefined);
+    });
+
     test('vendor domains beat a model name in a co-author trailer', () => {
         assert.strictEqual(commit('feat\n\nCo-authored-by: aider (vertex_ai/gemini-2.5-pro) <aider@aider.chat>'), 'aider');
         assert.strictEqual(commit('feat\n\nCo-authored-by: Gemini <gemini-code-assist@users.noreply.github.com>'), 'gemini-cli');
