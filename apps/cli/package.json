@@ -24,7 +24,7 @@
         "@codearchy/platform-node": "workspace:*",
         "@codearchy/protocol": "workspace:*",
         "@modelcontextprotocol/sdk": "1.32.2",
-        "ws": "8.23.0",
+        "ws": "8.23.2",
         "zod": "4.6.7"
     },
     "devDependencies": {
