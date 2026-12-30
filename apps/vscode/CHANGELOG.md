@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Authorship recognises Kiro, Junie, Augment and Qodo.** Commits with their co-author lines, such as `Co-authored-by: Kiro <noreply@kiro.dev>`, `Junie <junie@jetbrains.com>` or `Augment <noreply@augmentcode.com>`, now count as written by them, in the extension and the CLI. So do review suggestions from `qodo-code-review[bot]` that you accepted. Before, they counted as unknown, so your numbers may change where these tools were used. People called Kiro or Junie still count as people ([#81](https://github.com/CodeArchy/codearchy/issues/81)).
 - **Flows recognise CodeIgniter 4 routes.** Routes in `Config/Routes.php`, the app's or a module's, now appear in Flows, in the extension and the CLI: `get`, `post` and the other verbs, `add`, `match`, `view` and `cli`, with the path and namespace of the groups they are in. Each one leads to the method of the controller it names, so `Users::index` and `Admin\Users::index` are told apart. `resource` and `presenter` are listed as one entry each, without a handler. CodeIgniter 3 routes are not recognised yet.
 
 ## [2.2.4] - 2026-12-11

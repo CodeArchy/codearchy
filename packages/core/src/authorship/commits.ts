@@ -43,6 +43,8 @@ interface Agent {
     names: string[];
     /** Email domains only the tool uses (vendor no-reply addresses). */
     domains?: string[];
+    /** The tool's exact addresses, where the vendor's domain is mostly people. */
+    emails?: string[];
     /** The name is also a person's name: require the vendor domain or a bot account. */
     ambiguous?: boolean;
     /** The name is a common word: it must be the whole name (`factory[bot]`), not part of another (`ai-sdk-factory[bot]`). */
@@ -69,6 +71,13 @@ const AGENTS: Agent[] = [
     { id: 'amazon-q', names: ['amazon q', 'amazon-q-developer'] },
     { id: 'cline', names: ['cline'], domains: ['cline.bot'] },
     { id: 'opencode', names: ['opencode'], domains: ['opencode.ai'] },
+    // `Kiro <noreply@kiro.dev>`. Kiro is also a person's name (common in Bulgaria).
+    { id: 'kiro', names: ['kiro'], domains: ['kiro.dev'], ambiguous: true },
+    // JetBrains Junie: `Junie <junie@jetbrains.com>`, and from JetBrains Air `Junie <junie@air.dev>`.
+    // jetbrains.com isn't a vendor domain here (its staff commit with it): only these addresses count.
+    { id: 'junie', names: ['junie'], emails: ['junie@jetbrains.com', 'junie@air.dev'], ambiguous: true },
+    // `Augment <noreply@augmentcode.com>`, `Augment Agent <agent@augmentcode.com>`, `Augment Tender <tender@augmentcode.com>`.
+    { id: 'augment', names: ['augment', 'augmentcode'], domains: ['augmentcode.com'], ambiguous: true },
     // Words people and projects use too: only with the vendor's domain or a bot account.
     { id: 'amp', names: ['amp'], domains: ['ampcode.com'], ambiguous: true, exact: true },
     { id: 'continue', names: ['continue', 'continue agent'], domains: ['continue.dev'], ambiguous: true, exact: true },
@@ -76,6 +85,7 @@ const AGENTS: Agent[] = [
     // AI code review: a co-author line means a suggestion it wrote was accepted (as with Copilot's).
     { id: 'coderabbit', names: ['coderabbitai', 'coderabbit'], ambiguous: true },
     { id: 'greptile', names: ['greptile-apps', 'greptile'], ambiguous: true },
+    { id: 'qodo', names: ['qodo'], ambiguous: true }, // `qodo-code-review[bot]`
     { id: 'cubic', names: ['cubic-dev-ai'], ambiguous: true },
     { id: 'ellipsis', names: ['ellipsis-dev'], ambiguous: true },
     { id: 'codeflash', names: ['codeflash-ai'], ambiguous: true },
@@ -164,6 +174,7 @@ function agentOf(p: { name: string; email: string }): Agent | undefined {
     // names into its co-author line, and Gemini models appear in many tools.
     // But the vendor's own people use that domain too ("Jane <jane@cursor.com>"),
     // so the domain counts only with the tool's name or a no-reply address.
+    for (const a of AGENTS) if (a.emails?.includes(p.email)) return a;
     for (const a of AGENTS) {
         const byDomain = !!a.domains?.some((d) => domain === d || domain.endsWith(`.${d}`));
         if (!byDomain) continue;
