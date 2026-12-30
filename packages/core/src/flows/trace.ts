@@ -325,7 +325,15 @@ export class FlowIndex {
     }
 
     private handlerOf(entry: EntryPoint, file: string): Resolved | undefined {
-        return entry.handler ? this.resolve({ name: lastSegment(entry.handler), line: entry.line }, file, undefined, true) : undefined;
+        if (!entry.handler) return undefined;
+        // A PHP method with its full class name (`App\Controllers\Users::show`): that class's method, or nothing.
+        const method = /^(.*)\\([^\\]+)::(\w+)$/.exec(entry.handler);
+        if (method) {
+            const [, namespace, container, name] = method;
+            const target = this.names().get(name)?.find((t) => this.symbol(t).container === container && (this.analyses.get(t.file)?.namespace ?? '') === namespace);
+            return target && { ...target, resolution: 'import' };
+        }
+        return this.resolve({ name: lastSegment(entry.handler), line: entry.line }, file, undefined, true);
     }
 
     private symbol(t: Target): SymbolInfo {

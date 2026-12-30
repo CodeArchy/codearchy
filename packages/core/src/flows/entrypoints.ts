@@ -18,6 +18,8 @@ const MAX_ENTRIES = 200;
 /** How far below a decorator the function it decorates may start. */
 const DECORATOR_REACH = 6;
 const BLOCK_REACH = 400;
+/** A route group can hold most of a routes file. */
+const GROUP_REACH = 2000;
 
 const JS = new Set(['typescript', 'javascript']);
 const HASH_COMMENTS = new Set(['python', 'ruby', 'php']);
@@ -56,6 +58,17 @@ interface Ctx {
     analysis: FileAnalysis;
     /** Class-level route prefix for the lines below it. */
     setPrefix(prefix: string): void;
+    /** Route groups opened so far in the file (CodeIgniter); a line is inside those whose `end` it hasn't passed. */
+    groups: RouteGroup[];
+    /** The namespace controllers are looked up in, when the file sets one (CodeIgniter). */
+    controllerNamespace?: string;
+}
+
+interface RouteGroup {
+    prefix: string;
+    namespace?: string;
+    /** Last line of the group's callback. */
+    end: number;
 }
 
 type Rule = (line: string, ctx: Ctx) => Hit | undefined;
@@ -318,7 +331,84 @@ const RUST_RULES: Rule[] = [
             : undefined,
 ];
 
+/**
+ * A CodeIgniter 4 routes file: `Config/Routes.php` (the app's or a module's),
+ * or one that imports the route collection. Other frameworks also call
+ * `$routes->get(…)` and `$routes->add(…)`, in a lowercase `config/routes.php`.
+ */
+const isCodeIgniterRoutes = (ctx: Ctx) => /(?:^|\/)Config\/Routes(?:\.php$|\/)/.test(ctx.analysis.filePath) || imported(ctx, 'CodeIgniter\\Router\\RouteCollection');
+
+/** `Users::class` → its full name, through the file's `use` statements. */
+function phpClassName(name: string, ctx: Ctx): string {
+    if (name.startsWith('\\')) return name.slice(1);
+    const [first, ...rest] = name.split('\\');
+    const use = ctx.imports.find((s) => s === first || s.endsWith(`\\${first}`));
+    return [use ?? first, ...rest].join('\\');
+}
+
+const phpNamespaceOption = (args: string) => /['"]namespace['"]\s{0,4}=>\s{0,4}(['"])([\w\\]{0,200})\1/.exec(args)?.[2].replace(/\\\\/g, '\\').replace(/^\\|\\$/g, '');
+
+/**
+ * The controller method a CodeIgniter route names, with its full class name
+ * (`App\Controllers\Users::show`): half of all controllers have an `index`,
+ * so the method alone would not say which.
+ */
+function codeIgniterHandler(args: string, col: number, namespace: string, ctx: Ctx): Binding {
+    const named = (cls: string, method: string): Binding => ({ to: 'named', name: `${cls.includes('\\') ? '' : '\\'}${cls}::${method}` });
+    // [Users::class, 'show'], [[Users::class, 'show'], '$1']
+    const arr = /^\s{0,4}(?:\[\s{0,4}){1,2}([\w\\]{1,200})::class\s{0,4},\s{0,4}['"](\w{1,80})/.exec(args);
+    if (arr) return named(phpClassName(arr[1], ctx), arr[2]);
+    // 'Users::show/$1', 'Admin\Users::index', '\Blog\Controllers\Posts::index', 'Users' (its index)
+    const str = /^\s{0,4}(['"])(\\{0,2})([A-Za-z_][\w\\]{0,200})(?:::(\w{1,80}))?(?:\/[^'"]{0,200})?\1/.exec(args);
+    if (str) {
+        const cls = str[3].replace(/\\\\/g, '\\');
+        return named(str[2] || !namespace ? cls : `${namespace}\\${cls}`, str[4] ?? 'index');
+    }
+    return /^\s{0,4}(?:static\s{1,4})?(?:function|fn)\b/.test(args) ? { to: 'inline', col } : { to: 'none' };
+}
+
 const PHP_RULES: Rule[] = [
+    // CodeIgniter 4: `$routes->get('users/(:num)', 'Users::show/$1')`, inside `$routes->group('admin', …)`.
+    (line, ctx) => {
+        const m = /\$(?:\w{0,40}[rR]outes?|r)->(get|post|put|patch|delete|head|options|add|match|cli|view|resource|presenter|group|setDefaultNamespace)\(/.exec(line);
+        if (!m || !isCodeIgniterRoutes(ctx)) return undefined;
+        const verb = m[1];
+        const col = m.index + m[0].length - 1;
+        // The arguments, joined with the next lines while the call plainly continues there.
+        let args = line.slice(col + 1).trimEnd();
+        for (let k = ctx.index + 1; /(?:^|[,([])$/.test(args) && k < Math.min(ctx.lines.length, ctx.index + 6); k++) {
+            args = `${args} ${ctx.lines[k].slice(0, MAX_LINE).trim()}`.trim();
+        }
+        if (verb === 'setDefaultNamespace') {
+            const ns = /^\s{0,4}(['"])([\w\\]{0,200})\1/.exec(args);
+            if (ns) ctx.controllerNamespace = ns[2].replace(/\\\\/g, '\\').replace(/^\\|\\$/g, '');
+            return undefined;
+        }
+        let methods = '';
+        if (verb === 'match') {
+            const list = /^\s{0,4}\[([^\]]{0,100})\]\s{0,4},/.exec(args);
+            if (!list) return undefined;
+            methods = [...list[1].matchAll(/['"](\w{1,10})['"]/g)].map((x) => upper(x[1])).join('|');
+            args = args.slice(list[0].length);
+        }
+        const path = /^\s{0,4}(['"])([^'"]{0,200})\1\s{0,4}(,?)/.exec(args);
+        if (!path) return undefined;
+        const rest = args.slice(path[0].length);
+        const open = ctx.groups.filter((g) => g.end >= ctx.index);
+        if (verb === 'group') {
+            const namespace = phpNamespaceOption(rest);
+            ctx.groups = [...open, { prefix: path[2], ...(namespace !== undefined ? { namespace } : {}), end: blockEnd(ctx.lines, ctx.index, col, GROUP_REACH) }];
+            return undefined;
+        }
+        const route = joinPath(open.map((g) => joinPath('', g.prefix).slice(1)).filter(Boolean).join('/'), path[2]);
+        if (verb === 'resource' || verb === 'presenter') return { kind: 'http', framework: 'codeigniter', label: `${verb} ${route}`, bind: { to: 'none' } };
+        if (!path[3]) return undefined; // no handler: not a route
+        if (verb === 'view') return { kind: 'http', framework: 'codeigniter', label: `GET ${route}`, bind: { to: 'none' } };
+        const namespace = phpNamespaceOption(rest) ?? open.reduce<string | undefined>((ns, g) => g.namespace ?? ns, undefined) ?? ctx.controllerNamespace ?? 'App\\Controllers';
+        const bind = codeIgniterHandler(rest, col, namespace, ctx);
+        if (verb === 'cli') return { kind: 'cli', framework: 'codeigniter', label: route.slice(1), bind };
+        return { kind: 'http', framework: 'codeigniter', label: `${verb === 'add' ? 'ANY' : methods || upper(verb)} ${route}`, bind };
+    },
     // Laravel routes
     (line) => {
         const m = /Route::(get|post|put|patch|delete|any|options)\(\s{0,4}(['"])([^'"]{0,200})\2\s{0,4},/.exec(line);
@@ -471,11 +561,11 @@ export function isTestPath(path: string): boolean {
  * The last line of a bracketed body starting at `line`/`col` (the first
  * opener at or after it), skipping string literals. Approximate; bounded.
  */
-export function blockEnd(lines: string[], line: number, col: number): number {
+export function blockEnd(lines: string[], line: number, col: number, reach = BLOCK_REACH): number {
     let depth = 0;
     let opened = false;
     let quote = 0;
-    for (let l = line; l < Math.min(lines.length, line + BLOCK_REACH); l++) {
+    for (let l = line; l < Math.min(lines.length, line + reach); l++) {
         const text = lines[l];
         for (let i = l === line ? Math.max(0, col) : 0; i < text.length; i++) {
             const c = text.charCodeAt(i);
@@ -496,7 +586,7 @@ export function blockEnd(lines: string[], line: number, col: number): number {
         }
         if (quote !== 96) quote = 0; // only template literals span lines
     }
-    return opened ? Math.min(lines.length, line + BLOCK_REACH) - 1 : line;
+    return opened ? Math.min(lines.length, line + reach) - 1 : line;
 }
 
 /** Python: the indented block under `line`. */
@@ -542,6 +632,7 @@ export function detectEntryPoints(source: string, analysis: FileAnalysis): Entry
         setPrefix: (p) => {
             prefix = p;
         },
+        groups: [],
     };
     for (let i = 0; i < lines.length && out.length < MAX_ENTRIES; i++) {
         const line = lines[i];

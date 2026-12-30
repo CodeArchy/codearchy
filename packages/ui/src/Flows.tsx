@@ -97,7 +97,7 @@ export function FlowsView(props: FlowsViewProps) {
                 </div>
                 <strong>No entrypoints found</strong>
                 <p className="ca-muted">
-                    Flows start where requests, commands and jobs enter the code: HTTP routes (Express, NestJS, FastAPI, Flask, Django, Spring, ASP.NET, gin, Laravel, Rails and more),
+                    Flows start where requests, commands and jobs enter the code: HTTP routes (Express, NestJS, FastAPI, Flask, Django, Spring, ASP.NET, gin, Laravel, CodeIgniter, Rails and more),
                     CLI commands, queue workers and listeners, UI routes and <code>main</code>. None of those were found in this workspace.
                 </p>
             </div>

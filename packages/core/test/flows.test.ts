@@ -146,6 +146,67 @@ describe('entrypoints', () => {
         const rb = ["get '/profile', to: 'users#show'", 'resources :orders'].join('\n');
         assert.deepStrictEqual(entries(rb, fa('config/routes.rb', 'ruby')), ['http GET /profile [rails] -> show', 'http resources /orders [rails]']);
     });
+
+    test('CodeIgniter 4: handlers, groups, namespaces and class syntax', () => {
+        const src = String.raw`<?php
+use App\Controllers\Orders;
+use CodeIgniter\Router\RouteCollection;
+$routes->get('/', 'Home::index');
+$routes->get('users/(:num)', 'Users::show/$1');
+$routes->post('orders', [Orders::class, 'create']);
+$routes->put('orders/(:num)', [[Orders::class, 'update'], '$1']);
+$routes->match(['GET', 'post'], 'login', 'Auth::login');
+$routes->add('any', '\Blog\Posts::list');
+$routes->view('about', 'pages/about');
+$routes->cli('jobs/clean', 'Jobs::clean');
+$routes->resource('photos');
+// $routes->get('old', 'Old::index');
+$routes->group('admin', ['namespace' => 'App\Controllers\Admin', 'filter' => 'auth'], static function ($routes) {
+    $routes->get('users', 'Users::index');
+    $routes->group('reports', function ($routes) {
+        $routes->get('/', 'Reports::index');
+    });
+    $routes->get('last', 'Users::last', ['namespace' => 'Other']);
+});
+$routes->group(
+    'api',
+    static function ($routes) {
+        $routes->post(
+            'pay',
+            'Pay::create'
+        );
+    }
+);
+$routes->get('ping', static function () {
+    return 'pong';
+});
+$routes->get('faq', 'Help');`;
+        const a = fa('app/Config/Routes.php', 'php', [], ['App\\Controllers\\Orders', 'CodeIgniter\\Router\\RouteCollection']);
+        assert.deepStrictEqual(entries(src, a), [
+            'http GET / [codeigniter] -> App\\Controllers\\Home::index',
+            'http GET /users/(:num) [codeigniter] -> App\\Controllers\\Users::show',
+            'http POST /orders [codeigniter] -> App\\Controllers\\Orders::create',
+            'http PUT /orders/(:num) [codeigniter] -> App\\Controllers\\Orders::update',
+            'http GET|POST /login [codeigniter] -> App\\Controllers\\Auth::login',
+            'http ANY /any [codeigniter] -> Blog\\Posts::list',
+            'http GET /about [codeigniter]',
+            'cli jobs/clean [codeigniter] -> App\\Controllers\\Jobs::clean',
+            'http resource /photos [codeigniter]',
+            'http GET /admin/users [codeigniter] -> App\\Controllers\\Admin\\Users::index',
+            'http GET /admin/reports [codeigniter] -> App\\Controllers\\Admin\\Reports::index',
+            'http GET /admin/last [codeigniter] -> Other\\Users::last',
+            'http POST /api/pay [codeigniter] -> App\\Controllers\\Pay::create',
+            'http GET /ping [codeigniter] ..31',
+            'http GET /faq [codeigniter] -> App\\Controllers\\Help::index',
+        ]);
+    });
+
+    test('CodeIgniter 4: the default namespace can be set; other frameworks\' `$routes` are left alone', () => {
+        const src = "$routes->setDefaultNamespace('Shop\\Controllers');\n$routes->get('cart', 'Cart::index');";
+        assert.deepStrictEqual(entries(src, fa('modules/Shop/Config/Routes.php', 'php')), ['http GET /cart [codeigniter] -> Shop\\Controllers\\Cart::index']);
+        // Symfony's and CakePHP's config/routes.php
+        assert.deepStrictEqual(entries("$routes->add('blog_list', '/blog');\n$routes->get('/x', ['controller' => 'X']);", fa('config/routes.php', 'php')), []);
+    });
 });
 
 describe('FlowIndex', () => {
@@ -233,6 +294,20 @@ describe('FlowIndex', () => {
             ['mod:api/routes.ts (entry)', '  sym:orders/placeOrder.ts#placeOrder (import)', '    sym:payments/charge.ts#charge (import)']
         );
         assert.strictEqual(flow.approximate, false);
+    });
+
+    test('a handler with its class name reaches that class, not another with the same method', () => {
+        const controller = (path: string, namespace: string) => fa(path, 'php', [['Users', C, 2, 5], ['index', M, 3, 4, 'Users']], [], namespace);
+        const routes = fa('app/Config/Routes.php', 'php');
+        routes.entrypoints = detectEntryPoints("$routes->get('users', 'Users::index');\n$routes->get('admin/users', 'Admin\\Users::index');\n$routes->get('gone', 'Gone::index');", routes);
+        const files = [controller('app/Controllers/Admin/Users.php', 'App\\Controllers\\Admin'), controller('app/Controllers/Users.php', 'App\\Controllers'), routes];
+        const analyses = new Map(files.map((a) => [a.filePath, a]));
+        const index = new FlowIndex(analyses, new HierarchyIndex(buildHierarchy(buildGraph(analyses.values()), { systemName: 'ci' })));
+        assert.deepStrictEqual(
+            index.list().map((f) => `${f.label} ${f.handler ?? '-'}`),
+            ['GET /admin/users sym:app/Controllers/Admin/Users.php#Users.index', 'GET /gone -', 'GET /users sym:app/Controllers/Users.php#Users.index']
+        );
+        assert.strictEqual(index.trace('flow:app/Config/Routes.php#http:GET /users')!.approximate, false);
     });
 
     test('unknown ids are undefined', () => {
