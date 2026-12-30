@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { execFileSync } from 'node:child_process';
 import * as fs from 'node:fs/promises';
 import * as os from 'node:os';
 import * as path from 'node:path';
@@ -69,13 +70,26 @@ describe('codearchy mcp (in process, polyglot fixture)', () => {
     });
 
     it('says in the overview who wrote the code and how many people hold it, without naming anyone', async () => {
-        const { json } = await session.call('overview');
-        const a = json.authorship;
-        expect(a.lines).toBeGreaterThan(0);
-        expect(a.writtenByAI.lines + a.writtenByPeople.lines + a.unknown.lines).toBe(a.lines);
-        expect(a.writtenByAI.share).toMatch(/^\d+(\.\d)?%$/);
-        expect(a.ownership.busFactor).toBeGreaterThan(0);
-        expect(JSON.stringify(a)).not.toMatch(/"name"/);
+        // Its own history, by a person: CI checks out one commit, and on a Dependabot PR a bot wrote it (bots own no lines).
+        const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'codearchy-overview-'));
+        const git = (...args: string[]) => execFileSync('git', ['-c', 'user.name=Ada', '-c', 'user.email=ada@example.com', '-c', 'commit.gpgsign=false', ...args], { cwd: dir });
+        await fs.cp(path.join(POLYGLOT, 'rb'), path.join(dir, 'rb'), { recursive: true });
+        git('init', '-q');
+        git('add', '-A');
+        git('commit', '-q', '--no-verify', '-m', 'first');
+        const own = await connect(new Workspace(dir));
+        try {
+            const { json } = await own.call('overview');
+            const a = json.authorship;
+            expect(a.lines).toBeGreaterThan(0);
+            expect(a.writtenByAI.lines + a.writtenByPeople.lines + a.unknown.lines).toBe(a.lines);
+            expect(a.writtenByAI.share).toMatch(/^\d+(\.\d)?%$/);
+            expect(a.ownership.busFactor).toBe(1);
+            expect(JSON.stringify(a)).not.toMatch(/"name"|Ada|ada@example/);
+        } finally {
+            await own.close();
+            await fs.rm(dir, { recursive: true, force: true });
+        }
     });
 
     it('searches, describes a file with signatures and docs, and follows its dependencies', async () => {
